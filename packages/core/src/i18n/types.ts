@@ -56,6 +56,8 @@ export interface UiStrings {
 
   /** The outline's heading. */
   onThisPage: string;
+  /** Names a spinner that has no text of its own, such as a page still loading. */
+  loading: string;
   /** The top bar's menu button, which opens the navigation on a narrow screen. */
   openNavigation: string;
   /** Names the top bar's links for screen readers. */

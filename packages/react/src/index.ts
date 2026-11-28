@@ -33,6 +33,7 @@ export {
   type StatusPageAction,
   type StatusPageProps,
 } from "./components/StatusPage.js";
+export { LoadingPage } from "./components/LoadingPage.js";
 export { EmptyState } from "./components/EmptyState.js";
 export { GetStartedPanel } from "./components/GetStartedPanel.js";
 export { ViewBanner } from "./components/ViewBanner.js";
