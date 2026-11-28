@@ -18,7 +18,7 @@ import {
   type Scheme,
   type ThemeMode,
 } from "@siiway/ui-core";
-import { useCallback, useEffect, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
 
 const DARK_QUERY = "(prefers-color-scheme: dark)";
 
@@ -163,5 +163,6 @@ export function useThemeMode({
     [storageKey, cookie, defaultMode],
   );
 
-  return { mode, setMode, scheme };
+  // The same object until something changes: UiProvider puts it in context.
+  return useMemo(() => ({ mode, setMode, scheme }), [mode, setMode, scheme]);
 }

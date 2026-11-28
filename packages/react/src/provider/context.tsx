@@ -7,6 +7,7 @@ import {
   type ReactNode,
 } from "react";
 import { UI_STRINGS, type Scheme, type UiStrings } from "@siiway/ui-core";
+import type { ThemeModeState } from "../hooks/useThemeMode.js";
 
 /** Props the library passes to the app's link component. */
 export interface UiLinkProps {
@@ -56,6 +57,8 @@ export interface UiContextValue {
   strings: UiStrings;
   router: UiRouter;
   onPageTitle: PageTitleHandler | null;
+  /** The person's light/dark choice, when the page's provider keeps it. */
+  themeMode: ThemeModeState | null;
 }
 
 export const UiContext = createContext<UiContextValue>({
@@ -63,6 +66,7 @@ export const UiContext = createContext<UiContextValue>({
   strings: UI_STRINGS.en,
   router: DEFAULT_ROUTER,
   onPageTitle: null,
+  themeMode: null,
 });
 
 /** The library's own strings, in the locale given to `<UiProvider>`. */
@@ -73,6 +77,14 @@ export function useUiStrings(): UiStrings {
 /** The scheme `<UiProvider>` renders in. */
 export function useUiScheme(): Scheme {
   return useContext(UiContext).scheme;
+}
+
+/**
+ * The person's light/dark choice that `<UiProvider>` keeps when it has no
+ * `scheme`: `{ mode, setMode, scheme }`. Null when the app keeps it itself.
+ */
+export function useUiThemeMode(): ThemeModeState | null {
+  return useContext(UiContext).themeMode;
 }
 
 /** A link through the app's router (React Router's `Link`, or `<a href>`). */

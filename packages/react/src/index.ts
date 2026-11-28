@@ -9,6 +9,7 @@ export {
   useUiNavigate,
   useUiPageTitle,
   useUiScheme,
+  useUiThemeMode,
   useUiStrings,
   type PageTitleHandler,
   type UiLinkProps,

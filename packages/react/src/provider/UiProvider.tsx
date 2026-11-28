@@ -6,13 +6,25 @@ import {
   type FluentProviderProps,
 } from "@fluentui/react-components";
 import { CANVAS, DEFAULT_ACCENT, pickStrings, type Scheme, type UiStrings } from "@siiway/ui-core";
-import { useMemo } from "react";
+import { useContext, useMemo } from "react";
+import { useThemeMode, type ThemeModeOptions, type ThemeModeState } from "../hooks/useThemeMode.js";
 import { createTheme } from "../theme/createTheme.js";
 import { DEFAULT_ROUTER, UiContext, type PageTitleHandler, type UiRouter } from "./context.js";
 
 export interface UiProviderProps extends Omit<FluentProviderProps, "theme"> {
-  /** The scheme to render in: `useThemeMode().scheme`, or the app's own. */
-  scheme: Scheme;
+  /**
+   * The scheme to render in, when the app keeps the light/dark choice itself
+   * or draws a fixed one. Leave it out and the provider keeps the person's
+   * choice (`themeMode`), or a provider inside another follows the outer one.
+   */
+  scheme?: Scheme;
+  /**
+   * How the provider keeps the person's choice when it has no `scheme`:
+   * `useThemeMode`'s options (`storageKey`, `defaultMode`, `cookie`,
+   * `initialScheme`). `ThemeSwitch` and `ThemeMenu` show and change it, and
+   * `useUiThemeMode()` gives it to your own components.
+   */
+  themeMode?: ThemeModeOptions;
   /**
    * This provider is the page. It takes the canvas colour, removes the
    * body's margin, and draws `<html>` in the scheme (`data-scheme`,
@@ -115,8 +127,24 @@ function PageScheme({ scheme }: { scheme: Scheme }) {
  * Fluent's provider with the SiiWay theme, plus the library's strings and
  * router. Wrap the app in it once, where FluentProvider used to be.
  */
-export function UiProvider({
+export function UiProvider(props: UiProviderProps) {
+  const outer = useContext(UiContext).themeMode;
+  if (props.scheme !== undefined) return <Provider {...props} scheme={props.scheme} kept={outer} />;
+  // Inside a provider that keeps the choice: draw what it draws.
+  if (outer) return <Provider {...props} scheme={outer.scheme} kept={outer} />;
+  return <KeepingProvider {...props} />;
+}
+
+// The outermost provider without a scheme keeps the person's choice.
+function KeepingProvider({ themeMode, ...props }: UiProviderProps) {
+  const kept = useThemeMode(themeMode);
+  return <Provider {...props} scheme={kept.scheme} kept={kept} />;
+}
+
+function Provider({
   scheme,
+  kept,
+  themeMode: _options,
   page,
   accent,
   locale,
@@ -125,7 +153,7 @@ export function UiProvider({
   onPageTitle,
   children,
   ...rest
-}: UiProviderProps) {
+}: UiProviderProps & { scheme: Scheme; kept: ThemeModeState | null }) {
   const theme = useMemo(() => createTheme({ scheme, accent }), [scheme, accent]);
   const resolved = useMemo(() => pickStrings(locale, strings), [locale, strings]);
   const value = useMemo(
@@ -134,8 +162,9 @@ export function UiProvider({
       strings: resolved,
       router: router ?? DEFAULT_ROUTER,
       onPageTitle: onPageTitle ?? null,
+      themeMode: kept,
     }),
-    [scheme, resolved, router, onPageTitle],
+    [scheme, resolved, router, onPageTitle, kept],
   );
   // Fluent paints its provider colorNeutralBackground1; the page is the canvas.
   const style = page ? { backgroundColor: CANVAS[scheme], ...rest.style } : rest.style;
