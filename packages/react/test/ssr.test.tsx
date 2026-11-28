@@ -293,6 +293,27 @@ test("buttons that open a page are links through the app's router", () => {
   expect(status.html).toMatch(/<button[^>]*>Go back<\/button>/);
 });
 
+test("a status page's action can do something instead of opening a page", () => {
+  const { html } = render(
+    <ui.StatusPage
+      mark="!"
+      title="Something went wrong"
+      description="Reload."
+      secondary={[{ label: "Home", to: "/" }]}
+      primary={{ label: "Reload", icon: <svg data-icon />, onClick: () => {} }}
+    />,
+    { scheme: "light" },
+  );
+  expect(html).toMatch(/<a [^>]*href="\/"[^>]*>Home<\/a>/);
+  expect(html).toMatch(
+    /<button[^>]*><span[^>]*><svg data-icon="true"><\/svg><\/span>Reload<\/button>/,
+  );
+  // Type check: an action opens a page or does something, not both.
+  // @ts-expect-error: both to and onClick
+  const both: ui.StatusPageAction = { label: "Home", to: "/", onClick: () => {} };
+  expect(both.label).toBe("Home");
+});
+
 // Type checks, run by the typecheck: a palette's rows carry the app's data
 // back, and a query it holds comes with the callback that changes it.
 test("a palette's rows carry data, and its query comes with onQueryChange", () => {
