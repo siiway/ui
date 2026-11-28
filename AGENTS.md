@@ -2,7 +2,8 @@
 
 - Bun only, from the root. `bun run check` must pass before you finish.
 - Commits: ASCII, conventional style. A change to a published package adds a
-  changeset (`bun run changeset`). Never bump versions or publish by hand.
+  changeset (`bun run changeset`): `patch` unless apps must change their code
+  (`.changeset/README.md`). Never bump versions or publish by hand.
 
 ## Packages
 
