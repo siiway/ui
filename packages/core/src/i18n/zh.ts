@@ -46,6 +46,8 @@ export const zh: UiStrings = {
   onThisPage: "目录",
   openNavigation: "打开导航",
   primaryNavigation: "主导航",
+  navigation: "导航",
+  closeNavigation: "关闭导航",
   duration: (value, unit) => (unit === "minutes" ? `${value} 分钟` : `${value} 天`),
   durationUnits: {
     s: ["秒", "秒钟"],
