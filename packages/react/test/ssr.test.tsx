@@ -271,6 +271,46 @@ test("each page header's title is the page's heading", () => {
   }
 });
 
+test("a copy button is an icon with a name, or has text, and stays focusable disabled", () => {
+  const html = (node: ReactNode) => render(node, { scheme: "light", locale: "en" }).html;
+  expect(html(<ui.CopyButton text="x" />)).toMatch(/<button[^>]*aria-label="Copy"/);
+  const withText = html(<ui.CopyButton text="x">Copy codes</ui.CopyButton>);
+  expect(withText).toMatch(/<button[^>]*>.*Copy codes<\/button>/);
+  expect(withText).not.toContain("aria-label");
+  expect(html(<ui.CopyButton text="x" disabled />)).toMatch(
+    /<button[^>]*aria-disabled="true"[^>]*aria-label="Copy"|<button[^>]*aria-label="Copy"[^>]*aria-disabled="true"/,
+  );
+});
+
+test("useCopy copies what a function returns, and fails without a clipboard rather than throwing", async () => {
+  let copy!: (text: string | (() => string)) => Promise<void>;
+  function Probe() {
+    copy = ui.useCopy(0).copy;
+    return null;
+  }
+  renderToString(<Probe />);
+  const nav = globalThis.navigator as unknown as Record<string, unknown>;
+  const saved = Object.getOwnPropertyDescriptor(nav, "clipboard");
+  const written: string[] = [];
+  try {
+    // A plain-http page has no clipboard.
+    Object.defineProperty(nav, "clipboard", { value: undefined, configurable: true });
+    await copy("id");
+    Object.defineProperty(nav, "clipboard", {
+      value: { writeText: async (text: string) => void written.push(text) },
+      configurable: true,
+    });
+    await copy(() => "worked out on click");
+    await copy(() => {
+      throw new Error("no code block");
+    });
+    expect(written).toEqual(["worked out on click"]);
+  } finally {
+    if (saved) Object.defineProperty(nav, "clipboard", saved);
+    else delete nav.clipboard;
+  }
+});
+
 test("the top bar's menu button can come before the brand", () => {
   const bar = (props: Partial<ui.TopBarProps>) =>
     render(<ui.TopBar brand={{ label: "Prism", to: "/" }} onMenu={() => {}} {...props} />, {

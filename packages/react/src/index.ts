@@ -125,7 +125,7 @@ export { DurationInput } from "./components/DurationInput.js";
 export { ColorPickerInput } from "./components/ColorPickerInput.js";
 
 // Copy
-export { CopyButton } from "./components/CopyButton.js";
+export { CopyButton, type CopyButtonProps } from "./components/CopyButton.js";
 export { CopyIdText, CopyIdTrigger } from "./components/CopyIdTrigger.js";
 
 // Re-exported from @siiway/ui-core for convenience
