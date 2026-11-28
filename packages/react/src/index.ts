@@ -120,6 +120,13 @@ export {
 export { Segmented, type SegmentedOption } from "./components/Segmented.js";
 export { ThemeSwitch, type ThemeSwitchProps } from "./components/ThemeSwitch.js";
 export { ThemeMenu, type ThemeMenuProps } from "./components/ThemeMenu.js";
+export {
+  MenuPanel,
+  MenuPanelButton,
+  MenuPanelDivider,
+  MenuPanelHeader,
+  MenuPanelRow,
+} from "./components/MenuPanel.js";
 export { Select } from "./components/Select.js";
 export { CheckboxField } from "./components/CheckboxField.js";
 export { PasswordInput } from "./components/PasswordInput.js";
