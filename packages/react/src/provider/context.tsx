@@ -56,6 +56,8 @@ export interface UiContextValue {
   strings: UiStrings;
   router: UiRouter;
   onPageTitle: PageTitleHandler | null;
+  /** Under a page provider with `bothSchemes`: colours follow `<html data-scheme>`. */
+  bothSchemes: boolean;
 }
 
 export const UiContext = createContext<UiContextValue>({
@@ -63,6 +65,7 @@ export const UiContext = createContext<UiContextValue>({
   strings: UI_STRINGS.en,
   router: DEFAULT_ROUTER,
   onPageTitle: null,
+  bothSchemes: false,
 });
 
 /** The library's own strings, in the locale given to `<UiProvider>`. */

@@ -1,12 +1,14 @@
 import {
   FluentProvider,
+  createCSSRuleFromTheme,
   makeStaticStyles,
+  mergeClasses,
   tokens,
   useIsomorphicLayoutEffect,
   type FluentProviderProps,
 } from "@fluentui/react-components";
 import { CANVAS, DEFAULT_ACCENT, pickStrings, type Scheme, type UiStrings } from "@siiway/ui-core";
-import { useMemo } from "react";
+import { useMemo, type CSSProperties } from "react";
 import { createTheme } from "../theme/createTheme.js";
 import { DEFAULT_ROUTER, UiContext, type PageTitleHandler, type UiRouter } from "./context.js";
 
@@ -22,6 +24,14 @@ export interface UiProviderProps extends Omit<FluentProviderProps, "theme"> {
    * scrollbars are thin. Set it on the app's outermost provider only.
    */
   page?: boolean;
+  /**
+   * With `page`, for a page rendered once for everyone, such as a static
+   * site: it carries both schemes' colours, keyed on `<html data-scheme>`,
+   * so the scheme `schemeBootScript` picks shows before the app loads, not
+   * the one the page was rendered in. It adds about as much CSS again as the
+   * theme takes.
+   */
+  bothSchemes?: boolean;
   /** Brand colour; missing or invalid gives Fluent's blue. */
   accent?: string | null;
   /** BCP-47 tag for the library's own strings: `zh*` is Chinese, anything else English. */
@@ -111,6 +121,28 @@ function PageScheme({ scheme }: { scheme: Scheme }) {
   return null;
 }
 
+// For bothSchemes: each scheme's tokens, keyed on <html data-scheme>, which the
+// boot script sets before the page paints. They outrank FluentProvider's own
+// rule for its class, and agree with it once the provider draws the page's
+// scheme. The same text on the server and the client, so it hydrates as is.
+const BOTH_SCHEMES = "siiway-both-schemes";
+
+function BothSchemes({ accent }: { accent?: string | null }) {
+  const css = useMemo(
+    () =>
+      (["light", "dark"] as const)
+        .map((scheme) =>
+          createCSSRuleFromTheme(
+            `html[data-scheme="${scheme}"] .${BOTH_SCHEMES}`,
+            createTheme({ scheme, accent }),
+          ),
+        )
+        .join("\n"),
+    [accent],
+  );
+  return <style dangerouslySetInnerHTML={{ __html: css }} />;
+}
+
 /**
  * Fluent's provider with the SiiWay theme, plus the library's strings and
  * router. Wrap the app in it once, where FluentProvider used to be.
@@ -118,6 +150,7 @@ function PageScheme({ scheme }: { scheme: Scheme }) {
 export function UiProvider({
   scheme,
   page,
+  bothSchemes,
   accent,
   locale,
   strings,
@@ -126,6 +159,7 @@ export function UiProvider({
   children,
   ...rest
 }: UiProviderProps) {
+  const both = !!(page && bothSchemes);
   const theme = useMemo(() => createTheme({ scheme, accent }), [scheme, accent]);
   const resolved = useMemo(() => pickStrings(locale, strings), [locale, strings]);
   const value = useMemo(
@@ -134,14 +168,25 @@ export function UiProvider({
       strings: resolved,
       router: router ?? DEFAULT_ROUTER,
       onPageTitle: onPageTitle ?? null,
+      bothSchemes: both,
     }),
-    [scheme, resolved, router, onPageTitle],
+    [scheme, resolved, router, onPageTitle, both],
   );
-  // Fluent paints its provider colorNeutralBackground1; the page is the canvas.
-  const style = page ? { backgroundColor: CANVAS[scheme], ...rest.style } : rest.style;
+  // Fluent paints its provider colorNeutralBackground1; the page is the canvas,
+  // with bothSchemes the one <html> has.
+  const canvas = both ? `var(--siiway-canvas, ${CANVAS[scheme]})` : CANVAS[scheme];
+  const style: CSSProperties | undefined = page
+    ? { backgroundColor: canvas, ...rest.style }
+    : rest.style;
   return (
-    <FluentProvider theme={theme} {...rest} style={style}>
+    <FluentProvider
+      theme={theme}
+      {...rest}
+      className={both ? mergeClasses(BOTH_SCHEMES, rest.className) : rest.className}
+      style={style}
+    >
       <LookStyles />
+      {both && <BothSchemes accent={accent} />}
       {page && <PageScheme scheme={scheme} />}
       <UiContext.Provider value={value}>{children}</UiContext.Provider>
     </FluentProvider>
