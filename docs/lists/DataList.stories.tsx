@@ -1,4 +1,4 @@
-import type { Meta } from "@storybook/react-vite";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Badge, Button } from "@fluentui/react-components";
 import { PeopleTeamRegular } from "@fluentui/react-icons";
 import {
@@ -14,44 +14,49 @@ import { useState } from "react";
 import { useText } from "../helpers";
 import descriptionMd from "./DataListDescription.md?raw";
 
+type Story = StoryObj<typeof DataList>;
+
 const TEAMS = [
   { id: "platform", name: "Platform", owner: "Ada", members: 12, owned: true },
   { id: "design", name: "Design", owner: "Grace", members: 4, owned: false },
   { id: "docs", name: "Docs", owner: "Linus", members: 7, owned: false },
 ];
 
-export const Default = () => {
-  const t = useText();
-  const [page, setPage] = useState(1);
-  const columns: DataListColumn[] = [
-    { label: t("Name", "名称"), width: "minmax(0, 2fr)" },
-    { label: t("Owner", "所有者"), width: "minmax(0, 1fr)", secondary: true },
-    { label: t("Members", "成员"), width: "96px", end: true },
-  ];
-  return (
-    <>
-      <DataList columns={columns} linked>
-        {TEAMS.map((team) => (
-          <DataListRow
-            key={team.id}
-            to={`/teams/${team.id}`}
-            cells={[
-              <DataListName
-                key="name"
-                icon={<PeopleTeamRegular />}
-                name={team.name}
-                badges={team.owned && <Badge appearance="tint">{t("Owner", "所有者")}</Badge>}
-                sub={team.id}
-              />,
-              team.owner,
-              String(team.members),
-            ]}
-          />
-        ))}
-      </DataList>
-      <Pagination page={page} total={87} pageSize={20} onChange={setPage} />
-    </>
-  );
+export const Default: Story = {
+  args: { linked: true },
+  render: function Default(args) {
+    const t = useText();
+    const [page, setPage] = useState(1);
+    const columns: DataListColumn[] = [
+      { label: t("Name", "名称"), width: "minmax(0, 2fr)" },
+      { label: t("Owner", "所有者"), width: "minmax(0, 1fr)", secondary: true },
+      { label: t("Members", "成员"), width: "96px", end: true },
+    ];
+    return (
+      <>
+        <DataList {...args} columns={columns}>
+          {TEAMS.map((team) => (
+            <DataListRow
+              key={team.id}
+              to={`/teams/${team.id}`}
+              cells={[
+                <DataListName
+                  key="name"
+                  icon={<PeopleTeamRegular />}
+                  name={team.name}
+                  badges={team.owned && <Badge appearance="tint">{t("Owner", "所有者")}</Badge>}
+                  sub={team.id}
+                />,
+                team.owner,
+                String(team.members),
+              ]}
+            />
+          ))}
+        </DataList>
+        <Pagination page={page} total={87} pageSize={20} onChange={setPage} />
+      </>
+    );
+  },
 };
 
 export const Search = () => {
@@ -130,6 +135,11 @@ const meta = {
   title: "Lists and data/DataList",
   component: DataList,
   subcomponents: { DataListRow, DataListName, DataListLink, ListSearch, Pagination },
+  argTypes: {
+    columns: { control: false },
+    head: { control: false },
+    children: { control: false },
+  },
   parameters: { docs: { description: { component: descriptionMd } } },
-} satisfies Meta;
+} satisfies Meta<typeof DataList>;
 export default meta;

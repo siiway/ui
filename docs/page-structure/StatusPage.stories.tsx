@@ -1,9 +1,11 @@
-import type { Meta } from "@storybook/react-vite";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Text, makeStyles, tokens } from "@fluentui/react-components";
 import { ArrowClockwiseRegular, ErrorCircleRegular, HomeRegular } from "@fluentui/react-icons";
 import { StatusPage } from "@siiway/ui-react";
 import { useText } from "../helpers";
 import descriptionMd from "./StatusPageDescription.md?raw";
+
+type Story = StoryObj<typeof StatusPage>;
 
 const useStyles = makeStyles({
   code: {
@@ -17,21 +19,24 @@ const useStyles = makeStyles({
   icon: { fontSize: "48px", color: tokens.colorPaletteRedForeground1 },
 });
 
-export const Default = () => {
-  const t = useText();
-  const styles = useStyles();
-  return (
-    <StatusPage
-      mark={<Text className={styles.code}>404</Text>}
-      title={t("Page not found", "找不到页面")}
-      description={t(
-        "The page may have moved, or the link is wrong.",
-        "页面可能已移动，或者链接有误。",
-      )}
-      back={t("Go back", "返回")}
-      primary={{ label: t("Home", "首页"), to: "/" }}
-    />
-  );
+export const Default: Story = {
+  render: function Default(args) {
+    const t = useText();
+    const styles = useStyles();
+    return (
+      <StatusPage
+        {...args}
+        mark={<Text className={styles.code}>404</Text>}
+        title={args.title ?? t("Page not found", "找不到页面")}
+        description={
+          args.description ??
+          t("The page may have moved, or the link is wrong.", "页面可能已移动，或者链接有误。")
+        }
+        back={args.back ?? t("Go back", "返回")}
+        primary={args.primary ?? { label: t("Home", "首页"), to: "/" }}
+      />
+    );
+  },
 };
 
 export const BrandAndHint = () => {
@@ -126,7 +131,15 @@ Actions.parameters = {
 const meta = {
   title: "Page structure/StatusPage",
   component: StatusPage,
+  argTypes: {
+    title: { control: "text" },
+    description: { control: "text" },
+    hint: { control: "text" },
+    back: { control: "text" },
+    linksLabel: { control: "text" },
+    mark: { control: false },
+  },
   // A whole page: see fullPage in .storybook/preview.tsx.
   parameters: { fullPage: true, docs: { description: { component: descriptionMd } } },
-} satisfies Meta;
+} satisfies Meta<typeof StatusPage>;
 export default meta;

@@ -1,11 +1,16 @@
-import type { Meta } from "@storybook/react-vite";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Text } from "@fluentui/react-components";
 import { CopyButton, CopyIdText, CopyIdTrigger } from "@siiway/ui-react";
 import { useText } from "../helpers";
 import descriptionMd from "./CopyDescription.md?raw";
 
-export const Default = () => {
-  return <CopyButton text="app_7f3a9c" />;
+type Story = StoryObj<typeof CopyButton>;
+
+export const Default: Story = {
+  args: { text: "app_7f3a9c" },
+  render: function Default(args) {
+    return <CopyButton {...args} />;
+  },
 };
 
 export const Label = () => {
@@ -79,6 +84,13 @@ const meta = {
   title: "Copy/Copy buttons",
   component: CopyButton,
   subcomponents: { CopyIdTrigger, CopyIdText },
+  argTypes: {
+    text: { control: "text" },
+    label: { control: "text" },
+    children: { control: "text" },
+    icon: { control: false },
+    className: { control: false },
+  },
   parameters: { docs: { description: { component: descriptionMd } } },
-} satisfies Meta;
+} satisfies Meta<typeof CopyButton>;
 export default meta;

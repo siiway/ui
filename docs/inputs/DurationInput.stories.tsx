@@ -1,23 +1,28 @@
-import type { Meta } from "@storybook/react-vite";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Field, Text } from "@fluentui/react-components";
 import { DurationInput } from "@siiway/ui-react";
 import { useState } from "react";
 import { Demo, useText } from "../helpers";
 import descriptionMd from "./DurationInputDescription.md?raw";
 
-export const Default = () => {
-  const t = useText();
-  const [days, setDays] = useState<number | null>(30);
-  return (
-    <Demo layout="stack" maxWidth={320}>
-      <Field label={t("Token lifetime", "令牌有效期")}>
-        <DurationInput value={days} onChange={setDays} unit="days" />
-      </Field>
-      <Text size={200} font="monospace">
-        days={String(days)}
-      </Text>
-    </Demo>
-  );
+type Story = StoryObj<typeof DurationInput>;
+
+export const Default: Story = {
+  args: { unit: "days" },
+  render: function Default(args) {
+    const t = useText();
+    const [value, setValue] = useState<number | null>(30);
+    return (
+      <Demo layout="stack" maxWidth={320}>
+        <Field label={t("Token lifetime", "令牌有效期")}>
+          <DurationInput {...args} value={value} onChange={setValue} />
+        </Field>
+        <Text size={200} font="monospace">
+          {args.unit}={String(value)}
+        </Text>
+      </Demo>
+    );
+  },
 };
 
 export const Blank = () => {
@@ -68,6 +73,11 @@ Required.parameters = {
 const meta = {
   title: "Inputs/DurationInput",
   component: DurationInput,
+  argTypes: {
+    value: { control: false },
+    onChange: { control: false },
+    placeholder: { control: "text" },
+  },
   parameters: { docs: { description: { component: descriptionMd } } },
-} satisfies Meta;
+} satisfies Meta<typeof DurationInput>;
 export default meta;

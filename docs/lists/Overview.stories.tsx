@@ -1,4 +1,4 @@
-import type { Meta } from "@storybook/react-vite";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Button, Text } from "@fluentui/react-components";
 import { AppsRegular, RocketRegular, ShieldRegular } from "@fluentui/react-icons";
 import {
@@ -17,31 +17,35 @@ import {
 import { useText } from "../helpers";
 import descriptionMd from "./OverviewDescription.md?raw";
 
-export const CalloutsStory = () => {
-  const t = useText();
-  return (
-    <Callouts>
-      <Callout
-        icon={<ShieldRegular />}
-        title={t("Add a passkey", "添加通行密钥")}
-        description={t("Sign in without a password.", "无需密码即可登录。")}
-        action={<Button size="small">{t("Add", "添加")}</Button>}
-      />
-      <Callout
-        icon={<RocketRegular />}
-        title={t("Register an app", "注册应用")}
-        description={t("Takes a minute.", "只需一分钟。")}
-      />
-    </Callouts>
-  );
-};
+type Story = StoryObj<typeof Callout>;
 
-CalloutsStory.storyName = "Callouts";
-CalloutsStory.parameters = {
-  docs: {
-    description: {
-      story:
-        "`Callouts` stacks suggestions. Each `Callout` has an icon, a title, a description and an optional `action`.",
+export const CalloutsStory: Story = {
+  name: "Callouts",
+  render: function CalloutsStory(args) {
+    const t = useText();
+    return (
+      <Callouts>
+        <Callout
+          {...args}
+          icon={<ShieldRegular />}
+          title={args.title ?? t("Add a passkey", "添加通行密钥")}
+          description={args.description ?? t("Sign in without a password.", "无需密码即可登录。")}
+          action={<Button size="small">{t("Add", "添加")}</Button>}
+        />
+        <Callout
+          icon={<RocketRegular />}
+          title={t("Register an app", "注册应用")}
+          description={t("Takes a minute.", "只需一分钟。")}
+        />
+      </Callouts>
+    );
+  },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "`Callouts` stacks suggestions. Each `Callout` has an icon, a title, a description and an optional `action`.",
+      },
     },
   },
 };
@@ -158,6 +162,12 @@ const meta = {
     SummaryList,
     SummaryRow,
   },
+  argTypes: {
+    title: { control: "text" },
+    description: { control: "text" },
+    icon: { control: false },
+    action: { control: false },
+  },
   parameters: { docs: { description: { component: descriptionMd } } },
-} satisfies Meta;
+} satisfies Meta<typeof Callout>;
 export default meta;

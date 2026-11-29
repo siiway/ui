@@ -1,4 +1,4 @@
-import type { Meta } from "@storybook/react-vite";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Button, Text } from "@fluentui/react-components";
 import {
   AppsRegular,
@@ -16,47 +16,61 @@ import descriptionMd from "./CommandPaletteDescription.md?raw";
 // The stories open the palette from a SearchButton only: Ctrl K
 // (useSearchShortcut) would open every palette on the page at once.
 
+type Story = StoryObj<typeof CommandPalette>;
+
 // Without `query`, the palette empties the field each time it opens; the
 // app only hears the text, to search with it.
-export const Default = () => {
-  const t = useText();
-  const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState("");
-  const [picked, setPicked] = useState<string | null>(null);
-  const pages = [
-    { id: "apps", title: t("Apps", "应用"), icon: <AppsRegular />, data: "/apps" },
-    { id: "teams", title: t("Teams", "团队"), icon: <PeopleTeamRegular />, data: "/teams" },
-    { id: "settings", title: t("Settings", "设置"), icon: <SettingsRegular />, data: "/settings" },
-  ];
-  const q = query.trim().toLowerCase();
-  return (
-    <Demo layout="row">
-      <SearchButton onClick={() => setOpen(true)} shortcut={false} />
-      {picked && (
-        <Text size={200} font="monospace">
-          {picked}
-        </Text>
-      )}
-      <CommandPalette
-        open={open}
-        onOpenChange={setOpen}
-        onQueryChange={setQuery}
-        placeholder={t("Search pages…", "搜索页面…")}
-        groups={[
-          {
-            label: t("Pages", "页面"),
-            items: pages.filter((page) => page.title.toLowerCase().includes(q)),
-          },
-        ]}
-        empty={<Text>{t(`No results for “${query}”`, `没有与“${query}”匹配的结果`)}</Text>}
-        onSelect={(item) => {
-          // Where the row leads, from its data.
-          setPicked(item.data ?? null);
-          setOpen(false);
-        }}
-      />
-    </Demo>
-  );
+export const Default: Story = {
+  render: function Default(args) {
+    const t = useText();
+    const [open, setOpen] = useState(false);
+    const [query, setQuery] = useState("");
+    const [picked, setPicked] = useState<string | null>(null);
+    const pages = [
+      { id: "apps", title: t("Apps", "应用"), icon: <AppsRegular />, data: "/apps" },
+      { id: "teams", title: t("Teams", "团队"), icon: <PeopleTeamRegular />, data: "/teams" },
+      {
+        id: "settings",
+        title: t("Settings", "设置"),
+        icon: <SettingsRegular />,
+        data: "/settings",
+      },
+    ];
+    const q = query.trim().toLowerCase();
+    return (
+      <Demo layout="row">
+        <SearchButton onClick={() => setOpen(true)} shortcut={false} />
+        {picked && (
+          <Text size={200} font="monospace">
+            {picked}
+          </Text>
+        )}
+        <CommandPalette
+          {...args}
+          open={open}
+          onOpenChange={setOpen}
+          onQueryChange={setQuery}
+          placeholder={args.placeholder ?? t("Search pages…", "搜索页面…")}
+          groups={[
+            {
+              label: t("Pages", "页面"),
+              items: pages.filter((page) => page.title.toLowerCase().includes(q)),
+            },
+          ]}
+          empty={
+            args.empty ?? (
+              <Text>{t(`No results for “${query}”`, `没有与“${query}”匹配的结果`)}</Text>
+            )
+          }
+          onSelect={(item) => {
+            // Where the row leads, from its data.
+            setPicked(item.data ?? null);
+            setOpen(false);
+          }}
+        />
+      </Demo>
+    );
+  },
 };
 
 // Wraps what matches the query in <mark>, as a search's highlights would.
@@ -220,6 +234,17 @@ Recent.parameters = {
 const meta = {
   title: "Search/CommandPalette",
   component: CommandPalette,
+  argTypes: {
+    placeholder: { control: "text" },
+    empty: { control: "text" },
+    status: { control: "text" },
+    open: { control: false },
+    onOpenChange: { control: false },
+    query: { control: false },
+    onQueryChange: { control: false },
+    groups: { control: false },
+    onSelect: { control: false },
+  },
   parameters: { docs: { description: { component: descriptionMd } } },
-} satisfies Meta;
+} satisfies Meta<typeof CommandPalette>;
 export default meta;

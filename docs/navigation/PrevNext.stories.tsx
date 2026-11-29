@@ -1,18 +1,23 @@
-import type { Meta } from "@storybook/react-vite";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { PrevNext } from "@siiway/ui-react";
 import { Demo, useText } from "../helpers";
 import descriptionMd from "./PrevNextDescription.md?raw";
 
-export const Default = () => {
-  const t = useText();
-  return (
-    <Demo>
-      <PrevNext
-        prev={{ label: t("Install", "安装"), to: "/docs/install" }}
-        next={{ label: t("Sign-in", "登录"), to: "/docs/sign-in" }}
-      />
-    </Demo>
-  );
+type Story = StoryObj<typeof PrevNext>;
+
+export const Default: Story = {
+  render: function Default(args) {
+    const t = useText();
+    return (
+      <Demo>
+        <PrevNext
+          {...args}
+          prev={args.prev ?? { label: t("Install", "安装"), to: "/docs/install" }}
+          next={args.next ?? { label: t("Sign-in", "登录"), to: "/docs/sign-in" }}
+        />
+      </Demo>
+    );
+  },
 };
 
 export const FirstPage = () => {
@@ -48,6 +53,7 @@ LastPage.parameters = {
 const meta = {
   title: "Navigation/PrevNext",
   component: PrevNext,
+  argTypes: { className: { control: false } },
   parameters: { docs: { description: { component: descriptionMd } } },
-} satisfies Meta;
+} satisfies Meta<typeof PrevNext>;
 export default meta;

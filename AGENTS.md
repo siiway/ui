@@ -36,9 +36,15 @@
   `<Name>Description.md`. Every prop gets a `/** */` comment in the source:
   that is the props table. Other components on the page go in the meta's
   `subcomponents`. A hook has no `component` and sets `docs.hideArgsTable`.
-- Stories are example functions (`export const Default = () => …`), one per
-  state, each but `Default` with a `docs.description.story`. Sample text goes
-  through `useText(en, zh)`. Don't name a story after an imported component.
+- Stories are examples, one per state, each but `Default` with a
+  `docs.description.story`. Sample text goes through `useText(en, zh)`.
+  Don't name a story after an imported component.
+- `Default` renders from args (`{ render: function Default(args) { … } }`,
+  spreading `args` onto the component), so the props table under it is
+  Controls that change it. Text args start unset and fall back to the sample
+  text (`args.title ?? t(…)`); the meta's `argTypes` give `ReactNode` text a
+  `"text"` control and elements and callbacks `control: false`. The other
+  stories are plain functions (`export const WithAction = () => …`).
 - Guides are MDX in `docs/guides/`, starting at `##`. Link pages as
   `[Theme](?path=/docs/guides-theme--docs)`.
 - `.storybook/fluent/` is Fluent's addon code (MIT): keep changes there small
