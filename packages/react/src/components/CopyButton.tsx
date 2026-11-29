@@ -45,7 +45,8 @@ export function CopyButton({
   const { state, copy } = useCopy();
   const outcome =
     state === "copied" ? strings.copied : state === "failed" ? strings.copyFailed : null;
-  const withText = children != null && children !== false;
+  // Text that renders something; `true`, `false` and "" leave the icon alone.
+  const withText = children != null && typeof children !== "boolean" && children !== "";
   const button = (
     <Button
       appearance={appearance}
