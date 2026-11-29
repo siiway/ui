@@ -4,7 +4,8 @@
 // menus for the language and the direction next to the theme picker, where
 // Fluent has a switch for the direction; the menus wrap on a narrow page;
 // props tables for subcomponents too; the divider's colour follows the scheme; the slots note links to
-// Fluent's own page on slots.
+// Fluent's own page on slots; no "Stories" heading over the examples, which
+// the contents list names.
 import * as React from 'react';
 import {
   DocsContext,
@@ -341,7 +342,7 @@ const RenderPrimaryStory = ({
 };
 
 const RenderStories = (_props: { stories: PrimaryStory[]; skipPrimaryStory?: boolean }) => (
-  <Stories includePrimary={false} />
+  <Stories includePrimary={false} title={<></>} />
 );
 
 export type FluentDocsPageProps = {
