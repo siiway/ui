@@ -207,13 +207,26 @@ test("a page rendered once carries both schemes, for the boot script to pick", (
     }
   };
 
-  const both = render(bar, { scheme: "light", page: true, bothSchemes: true });
+  // The rules go through Griffel's static styles, which do nothing when
+  // NODE_ENV is "test"; the provider makes them on its first render.
+  const env = process.env.NODE_ENV;
+  process.env.NODE_ENV = "production";
+  let both: ReturnType<typeof render>;
+  try {
+    both = render(bar, { scheme: "light", page: true, bothSchemes: true });
+  } finally {
+    process.env.NODE_ENV = env;
+  }
+  // In the head with Griffel's own styles (so with its CSP nonce), not inline.
+  expect(both.html).not.toContain("html[data-scheme");
+  const css = renderToStaticMarkup(<>{both.styles}</>);
   const rule = (scheme: string) =>
-    new RegExp(`html\\[data-scheme="${scheme}"\\] \\.siiway-both-schemes \\{[^}]*`).exec(
-      both.html,
+    new RegExp(`html\\[data-scheme="${scheme}"\\] ?\\.siiway-both-schemes ?\\{[^}]*`).exec(
+      css,
     )?.[0] ?? "";
-  expect(neutral(rule("light"))).toBe(light);
-  expect(neutral(rule("dark"))).toBe(dark);
+  const neutralIn = (text: string) => /--colorNeutralBackground1: ?(#\w+)/.exec(text)?.[1];
+  expect(neutralIn(rule("light"))).toBe(light);
+  expect(neutralIn(rule("dark"))).toBe(dark);
   expect(both.html).toMatch(/class="[^"]*siiway-both-schemes/);
   // The canvas is the one the boot script set on <html>, not the one rendered.
   expect(both.html).toContain(`background-color:var(--siiway-canvas, ${ui.CANVAS.light})`);

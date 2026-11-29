@@ -102,7 +102,9 @@ in, and only `<html>` around it has the real one.
 A page rendered once for everyone, such as a static site, can carry both
 schemes: with `<UiProvider page bothSchemes>`, its colours follow the scheme
 the boot script sets on `<html>`, so it shows that one from the first paint.
-It adds about as much CSS again as the theme takes.
+It adds about as much CSS again as the theme takes, through Griffel with the
+rest of the styles, so a server puts it in `<head>` with `renderToStyleElements`
+and a CSP nonce given to the renderer covers it.
 
 A server that renders each request can instead draw the person's scheme from
 a cookie:

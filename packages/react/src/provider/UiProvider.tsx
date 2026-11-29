@@ -142,23 +142,30 @@ function PageScheme({ scheme, both }: { scheme: Scheme; both: boolean }) {
 // For bothSchemes: each scheme's tokens, keyed on <html data-scheme>, which the
 // boot script sets before the page paints. They outrank FluentProvider's own
 // rule for its class, and agree with it once the provider draws the page's
-// scheme. The same text on the server and the client, so it hydrates as is.
+// scheme.
 const BOTH_SCHEMES = "siiway-both-schemes";
 
+// Through Griffel, as static styles: the renderer gives them its attributes
+// (a CSP nonce) and, on the server, puts them in the head with the rest. One
+// hook per accent, made once.
+const bothSchemesStyles = new Map<string, () => void>();
+
 function BothSchemes({ accent }: { accent?: string | null }) {
-  const css = useMemo(
-    () =>
-      (["light", "dark"] as const)
-        .map((scheme) =>
-          createCSSRuleFromTheme(
-            `html[data-scheme="${scheme}"] .${BOTH_SCHEMES}`,
-            createTheme({ scheme, accent }),
-          ),
-        )
-        .join("\n"),
-    [accent],
-  );
-  return <style dangerouslySetInnerHTML={{ __html: css }} />;
+  const key = accent ?? "";
+  let useRules = bothSchemesStyles.get(key);
+  if (!useRules) {
+    useRules = makeStaticStyles(
+      (["light", "dark"] as const).map((scheme) =>
+        createCSSRuleFromTheme(
+          `html[data-scheme="${scheme}"] .${BOTH_SCHEMES}`,
+          createTheme({ scheme, accent }),
+        ),
+      ),
+    );
+    bothSchemesStyles.set(key, useRules);
+  }
+  useRules();
+  return null;
 }
 
 /**
