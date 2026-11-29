@@ -46,6 +46,8 @@ export const en: UiStrings = {
   onThisPage: "On this page",
   openNavigation: "Open navigation",
   primaryNavigation: "Primary",
+  navigation: "Navigation",
+  closeNavigation: "Close navigation",
   duration: (value, unit) =>
     unit === "minutes" ? `${value} min` : value === 1 ? "1 day" : `${value} days`,
   durationUnits: {

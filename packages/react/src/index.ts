@@ -58,6 +58,7 @@ export {
 export { Outline, type OutlineItem, type OutlineProps } from "./components/Outline.js";
 export { PrevNext, type PrevNextLink, type PrevNextProps } from "./components/PrevNext.js";
 export { LoadingBar } from "./components/LoadingBar.js";
+export { AppShell, AppShellClose, type AppShellProps } from "./components/AppShell.js";
 
 // Search
 export { SearchField, type SearchFieldProps } from "./components/SearchField.js";
