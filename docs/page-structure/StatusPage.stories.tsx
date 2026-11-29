@@ -1,5 +1,6 @@
 import type { Meta } from "@storybook/react-vite";
 import { Text, makeStyles, tokens } from "@fluentui/react-components";
+import { ArrowClockwiseRegular, ErrorCircleRegular, HomeRegular } from "@fluentui/react-icons";
 import { StatusPage } from "@siiway/ui-react";
 import { useText } from "../helpers";
 import descriptionMd from "./StatusPageDescription.md?raw";
@@ -13,6 +14,7 @@ const useStyles = makeStyles({
     letterSpacing: "-2px",
     color: tokens.colorBrandForeground1,
   },
+  icon: { fontSize: "48px", color: tokens.colorPaletteRedForeground1 },
 });
 
 export const Default = () => {
@@ -87,6 +89,36 @@ Links.parameters = {
     description: {
       story:
         '`secondary` adds buttons between "back" and the main one. `links` lists the pages the reader may have meant, under `linksLabel`.',
+    },
+  },
+};
+
+export const Actions = () => {
+  const t = useText();
+  const styles = useStyles();
+  return (
+    <StatusPage
+      mark={<ErrorCircleRegular className={styles.icon} />}
+      title={t("Something went wrong", "出了点问题")}
+      description={t(
+        "The page couldn't load. Reloading usually fixes it.",
+        "页面没能加载，重新加载通常就能解决。",
+      )}
+      secondary={[{ label: t("Home", "首页"), icon: <HomeRegular />, to: "/" }]}
+      primary={{
+        label: t("Reload", "重新加载"),
+        icon: <ArrowClockwiseRegular />,
+        onClick: () => window.location.reload(),
+      }}
+    />
+  );
+};
+
+Actions.parameters = {
+  docs: {
+    description: {
+      story:
+        "An action takes `onClick` instead of `to` when it opens no page of its own, such as reloading after an error or signing in again. Any action can have an `icon`.",
     },
   },
 };

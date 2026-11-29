@@ -250,6 +250,71 @@ test("a page rendered once carries both schemes, for the boot script to pick", (
   );
 });
 
+test("a provider without a scheme keeps the person's choice, and the theme controls show it", () => {
+  const html = (node: ReactNode, props: Partial<UiProviderProps> = {}) =>
+    renderHtml(
+      <UiProvider locale="en" {...props}>
+        {node}
+      </UiProvider>,
+    ).html;
+  const checked = (markup: string) =>
+    /aria-checked="true"[^>]*aria-label="(\w+)"/.exec(markup)?.[1];
+  // Each provider's neutral background, outermost first.
+  const backgrounds = (markup: string) =>
+    [...markup.matchAll(/--colorNeutralBackground1: (#\w+)/g)].map((m) => m[1]);
+  const [light] = backgrounds(html(null, { scheme: "light" }));
+  const [dark] = backgrounds(html(null, { scheme: "dark" }));
+
+  // On the server it is defaultMode, drawn in initialScheme when there is one.
+  const fixed = html(<ui.ThemeSwitch />, { page: true, themeMode: { defaultMode: "dark" } });
+  expect(fixed).toContain(`background-color:${ui.CANVAS.dark}`);
+  expect(checked(fixed)).toBe("Dark");
+  const cookie = html(<ui.ThemeSwitch />, { page: true, themeMode: { initialScheme: "dark" } });
+  expect(cookie).toContain(`background-color:${ui.CANVAS.dark}`);
+  expect(checked(cookie)).toBe("System");
+
+  // A provider inside draws what the outer one keeps, and its switch is the same.
+  const nested = html(
+    <UiProvider>
+      <ui.ThemeSwitch />
+    </UiProvider>,
+    { themeMode: { defaultMode: "dark" } },
+  );
+  expect(backgrounds(nested)).toEqual([dark, dark]);
+  expect(checked(nested)).toBe("Dark");
+  // One with its own scheme draws that, and still changes the page's choice.
+  const preview = html(
+    <UiProvider scheme="light">
+      <ui.ThemeSwitch />
+    </UiProvider>,
+    { themeMode: { defaultMode: "dark" } },
+  );
+  expect(backgrounds(preview)).toEqual([dark, light]);
+  expect(checked(preview)).toBe("Dark");
+  // One inside a provider given a scheme draws that scheme too.
+  const inFixed = html(
+    <UiProvider>
+      <p />
+    </UiProvider>,
+    { scheme: "dark" },
+  );
+  expect(backgrounds(inFixed)).toEqual([dark, dark]);
+
+  // With the app keeping the choice and no value, there's nothing to change,
+  // and no mode is shown as picked.
+  const none = html(<ui.ThemeSwitch />, { scheme: "light" });
+  expect(none).toMatch(/<button[^>]*disabled=""/);
+  expect(none).not.toContain('aria-checked="true"');
+  expect(
+    html(<ui.ThemeSwitch value="light" onChange={() => {}} />, { scheme: "light" }),
+  ).not.toContain('disabled=""');
+  // Half the props is still the app's: its value with no handler is read-only,
+  // not the provider's setter under the app's value.
+  const readOnly = html(<ui.ThemeSwitch value="light" />, { themeMode: { defaultMode: "dark" } });
+  expect(checked(readOnly)).toBe("Light");
+  expect(readOnly).toMatch(/<button[^>]*disabled=""/);
+});
+
 test("useThemeMode renders the default mode, drawn light or in initialScheme, on the server", () => {
   function Probe(options: ui.ThemeModeOptions) {
     const { mode, scheme } = ui.useThemeMode(options);
@@ -314,6 +379,22 @@ test("useThemeMode's setMode writes the scheme cookie at once, for a page load r
   }
 });
 
+test("each page header's title is the page's heading", () => {
+  const headers = [
+    ["Apps", <ui.PageHeader title="Apps" />],
+    ["Prism", <ui.DetailHeader title="Prism" />],
+    [
+      "New app",
+      <ui.FormPage backTo="/apps" backLabel="Apps" title="New app">
+        {null}
+      </ui.FormPage>,
+    ],
+  ] as const;
+  for (const [title, header] of headers) {
+    expect(render(header, { scheme: "light" }).html).toMatch(new RegExp(`<h1[^>]*>${title}</h1>`));
+  }
+});
+
 test("the top bar's menu button can come before the brand", () => {
   const bar = (props: Partial<ui.TopBarProps>) =>
     render(<ui.TopBar brand={{ label: "Prism", to: "/" }} onMenu={() => {}} {...props} />, {
@@ -350,6 +431,27 @@ test("buttons that open a page are links through the app's router", () => {
   expect(status.html).toContain('href="/app/"');
   // Going back has no address of its own: it stays a button.
   expect(status.html).toMatch(/<button[^>]*>Go back<\/button>/);
+});
+
+test("a status page's action can do something instead of opening a page", () => {
+  const { html } = render(
+    <ui.StatusPage
+      mark="!"
+      title="Something went wrong"
+      description="Reload."
+      secondary={[{ label: "Home", to: "/" }]}
+      primary={{ label: "Reload", icon: <svg data-icon />, onClick: () => {} }}
+    />,
+    { scheme: "light" },
+  );
+  expect(html).toMatch(/<a [^>]*href="\/"[^>]*>Home<\/a>/);
+  expect(html).toMatch(
+    /<button[^>]*><span[^>]*><svg data-icon="true"><\/svg><\/span>Reload<\/button>/,
+  );
+  // Type check: an action opens a page or does something, not both.
+  // @ts-expect-error: both to and onClick
+  const both: ui.StatusPageAction = { label: "Home", to: "/", onClick: () => {} };
+  expect(both.label).toBe("Home");
 });
 
 // Type checks, run by the typecheck: a palette's rows carry the app's data
@@ -408,4 +510,16 @@ test("a side nav asks the router which page is current, unless told", () => {
   );
   const current = [...html.matchAll(/<a [^>]*aria-current="page"[^>]*>([^<]*)/g)].map((m) => m[1]);
   expect(current).toEqual(["Everything", "Apps", "Teams", "Section"]);
+});
+
+test("an auth shell names the site once, and has no empty banner without one", () => {
+  const html = (node: ReactNode) => render(node, { scheme: "light" }).html;
+  const branded = html(
+    <ui.AuthShell brand={{ name: "Prism", iconUrl: "/icon.png" }}>form</ui.AuthShell>,
+  );
+  expect(branded).toMatch(/<header[^>]*>.*<img[^>]*alt=""[^>]*>.*Prism.*<\/header>/);
+  expect(branded).toContain("<main");
+  const bare = html(<ui.AuthShell>form</ui.AuthShell>);
+  expect(bare).not.toContain("<header");
+  expect(bare).toContain("<main");
 });

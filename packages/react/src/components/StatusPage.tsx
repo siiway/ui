@@ -1,11 +1,11 @@
 // A full-page message: an icon or code, a title, a line of explanation and
-// where to go next. Used for 404, access denied and signed-out pages: Prism's
-// StatusPage, with what Vellum's 404 adds (the site above, the missing path,
-// pages the reader may have meant).
+// where to go next. Used for 404, error, access denied and signed-out pages:
+// Prism's StatusPage, with what Vellum's 404 adds (the site above, the missing
+// path, pages the reader may have meant).
 
 import { Button, Text, Title2, makeStyles, mergeClasses, tokens } from "@fluentui/react-components";
 import { ChevronRight16Regular } from "@fluentui/react-icons";
-import type { ReactNode } from "react";
+import type { ReactElement, ReactNode } from "react";
 import { useCanvasClass } from "../provider/canvas.js";
 import { UiLink } from "../provider/context.js";
 import { BrandMark } from "./BrandMark.js";
@@ -101,11 +101,37 @@ const useStyles = makeStyles({
   },
 });
 
-export interface StatusPageAction {
+/** A button on a status page: a link to a page in the app (`to`), or
+ *  something to do there (`onClick`), such as reloading or signing in again. */
+export type StatusPageAction = {
   /** The button's text. */
   label: string;
-  /** An in-app path, opened through the app's router. */
-  to: string;
+  /** An icon before the label. */
+  icon?: ReactElement;
+} & (
+  | {
+      /** An in-app path, opened through the app's router. */
+      to: string;
+      onClick?: never;
+    }
+  | {
+      /** What the button does, when it opens no page of its own. */
+      onClick: () => void;
+      to?: never;
+    }
+);
+
+function Action({ action, primary }: { action: StatusPageAction; primary?: boolean }) {
+  const appearance = primary ? "primary" : undefined;
+  return action.to !== undefined ? (
+    <ButtonLink appearance={appearance} icon={action.icon} to={action.to}>
+      {action.label}
+    </ButtonLink>
+  ) : (
+    <Button appearance={appearance} icon={action.icon} onClick={action.onClick}>
+      {action.label}
+    </Button>
+  );
 }
 
 export interface StatusPageProps {
@@ -121,9 +147,11 @@ export interface StatusPageProps {
   hint?: ReactNode;
   /** Label for a button that goes back in the browser's history, when going back makes sense. */
   back?: string;
-  /** More ways on, between "go back" and the main one, such as search. */
+  /** More ways on, between "go back" and the main one, such as search: each
+   *  `{ label, to }` or `{ label, onClick }`, with an optional `icon`. */
   secondary?: StatusPageAction[];
-  /** The main way on: the primary button, `{ label, to }`. */
+  /** The main way on, the primary button: `{ label, to }` to open a page, or
+   *  `{ label, onClick }`, such as reloading after an error. */
   primary: StatusPageAction;
   /** Pages the reader may have meant, listed under the buttons. */
   links?: { label: ReactNode; to: string }[];
@@ -163,13 +191,9 @@ export function StatusPage({
         <div className={styles.actions}>
           {back && <Button onClick={() => window.history.back()}>{back}</Button>}
           {secondary?.map((action) => (
-            <ButtonLink key={action.to} to={action.to}>
-              {action.label}
-            </ButtonLink>
+            <Action key={action.to ?? action.label} action={action} />
           ))}
-          <ButtonLink appearance="primary" to={primary.to}>
-            {primary.label}
-          </ButtonLink>
+          <Action action={primary} primary />
         </div>
         {links && links.length > 0 && (
           <div className={styles.links}>

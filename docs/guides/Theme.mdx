@@ -27,24 +27,30 @@ there loses to the global rule.
 
 ### Light and dark
 
-`useThemeMode()` keeps the person's choice and works out the scheme to draw:
+Without a `scheme`, `<UiProvider>` keeps the person's choice and draws in
+it. `ThemeSwitch` and `ThemeMenu` show and change it:
 
 ```tsx
-const { mode, setMode, scheme } = useThemeMode();
-
-<UiProvider page scheme={scheme}>
-  <ThemeSwitch value={mode} onChange={setMode} />…
-</UiProvider>;
+<UiProvider page>
+  <ThemeSwitch />…
+</UiProvider>
 ```
 
-- `mode` is the choice: `system`, `light` or `dark`. `setMode` stores it in
-  `localStorage`, and the app's other tabs follow.
-- `scheme` is what to draw now. For `system`, it follows the OS setting as
-  it changes.
-- Options: `storageKey` (default `"siiway-theme"`) and `defaultMode`, used
-  until a choice is stored (default `"system"`). For a server that renders
-  each request, `cookie` and `initialScheme`: see
+- The choice is `system`, `light` or `dark`. It's stored in `localStorage`,
+  and the app's other tabs follow. For `system`, the scheme follows the OS
+  setting as it changes.
+- `themeMode` takes the options: `storageKey` (default `"siiway-theme"`) and
+  `defaultMode`, used until a choice is stored (default `"system"`). For a
+  server that renders each request, `cookie` and `initialScheme`: see
   [On the server](#on-the-server).
+- `useUiThemeMode()` gives your own components `{ mode, setMode, scheme }`.
+- A provider inside the page's, such as a preview, draws what the page's
+  keeps, or its own `scheme`. A theme switch in it changes the page's choice.
+
+To keep the choice yourself, or draw a fixed scheme, pass `scheme`.
+`useThemeMode()` takes the same options as `themeMode` and returns
+`{ mode, setMode, scheme }`, for `<UiProvider scheme>` and
+`<ThemeSwitch value onChange>`.
 
 `page` makes the outermost provider the page. It and `<html>` take the
 canvas colour, the body loses the browser's 8px margin, and `<html>` gets
@@ -89,12 +95,13 @@ export default defineConfig({
 });
 ```
 
-Give it the same `storageKey`, `defaultMode` and `cookie` as `useThemeMode`.
-Under a Content Security Policy, allow the script by its hash.
+Give it the same `storageKey`, `defaultMode` and `cookie` as `themeMode`; one
+object of options can serve both. Under a Content Security Policy, allow the
+script by its hash.
 
 #### On the server
 
-The server can't see the stored choice or the OS setting, so `useThemeMode`
+The server can't see the stored choice or the OS setting, so the provider
 renders `defaultMode`, `system` drawn light, and the client moves to the real scheme
 as it hydrates. Until then the page is drawn in the scheme it was rendered
 in, and only `<html>` around it has the real one.
@@ -109,9 +116,9 @@ and a CSP nonce given to the renderer covers it.
 A server that renders each request can instead draw the person's scheme from
 a cookie:
 
-1. Give `schemeBootScript` and `useThemeMode` a `cookie`, such as
+1. Give `schemeBootScript` and `themeMode` a `cookie`, such as
    `SCHEME_COOKIE` (`"siiway-scheme"`). The script writes the scheme there on
-   every load, and the hook whenever the choice or the OS setting changes.
+   every load, and the provider whenever the choice or the OS setting changes.
 2. On the server, `schemeFromRequest()` reads it, or on a first visit the
    browser's `Sec-CH-Prefers-Color-Scheme` hint, and gives `"light"`,
    `"dark"` or null. Its third argument takes the same `cookie` and
@@ -130,10 +137,7 @@ const initialScheme = schemeFromRequest(
 );
 
 // In the app, on the server and the client
-const { mode, setMode, scheme } = useThemeMode({
-  cookie: SCHEME_COOKIE,
-  initialScheme,
-});
+<UiProvider page themeMode={{ cookie: SCHEME_COOKIE, initialScheme }}>
 ```
 
 Chromium browsers send the hint once the server asks:

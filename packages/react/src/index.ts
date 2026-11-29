@@ -9,6 +9,7 @@ export {
   useUiNavigate,
   useUiPageTitle,
   useUiScheme,
+  useUiThemeMode,
   useUiStrings,
   type PageTitleHandler,
   type UiLinkProps,
@@ -33,6 +34,7 @@ export {
   type StatusPageAction,
   type StatusPageProps,
 } from "./components/StatusPage.js";
+export { AuthShell, type AuthShellProps } from "./components/AuthShell.js";
 export { EmptyState } from "./components/EmptyState.js";
 export { GetStartedPanel } from "./components/GetStartedPanel.js";
 export { ViewBanner } from "./components/ViewBanner.js";
