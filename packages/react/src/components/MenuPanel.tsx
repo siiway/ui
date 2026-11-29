@@ -124,7 +124,8 @@ export function MenuPanelRow({
 }: {
   /** What the control sets, such as "Theme". */
   label: ReactNode;
-  /** The control. */
+  /** The control, named on its own, as ThemeSwitch's and Segmented's `label`
+   *  name them: the row's label is only shown, not tied to it. */
   children: ReactNode;
 }) {
   const styles = useStyles();
@@ -145,7 +146,9 @@ export function MenuPanelButton({
 }: {
   /** At the end of the row. */
   icon?: ReactElement;
+  /** What the row does when clicked. */
   onClick: MouseEventHandler<HTMLButtonElement>;
+  /** Greys the row out and ignores clicks, such as while signing out. */
   disabled?: boolean;
   /** The row's text. */
   children: ReactNode;
