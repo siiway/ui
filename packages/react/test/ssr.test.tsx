@@ -255,6 +255,22 @@ test("useThemeMode's setMode writes the scheme cookie at once, for a page load r
   }
 });
 
+test("each page header's title is the page's heading", () => {
+  const headers = [
+    ["Apps", <ui.PageHeader title="Apps" />],
+    ["Prism", <ui.DetailHeader title="Prism" />],
+    [
+      "New app",
+      <ui.FormPage backTo="/apps" backLabel="Apps" title="New app">
+        {null}
+      </ui.FormPage>,
+    ],
+  ] as const;
+  for (const [title, header] of headers) {
+    expect(render(header, { scheme: "light" }).html).toMatch(new RegExp(`<h1[^>]*>${title}</h1>`));
+  }
+});
+
 test("the top bar's menu button can come before the brand", () => {
   const bar = (props: Partial<ui.TopBarProps>) =>
     render(<ui.TopBar brand={{ label: "Prism", to: "/" }} onMenu={() => {}} {...props} />, {

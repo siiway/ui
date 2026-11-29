@@ -22,6 +22,7 @@ const useStyles = makeStyles({
     minWidth: 0,
   },
   title: {
+    margin: 0,
     letterSpacing: "-0.015em",
   },
   subtitle: {
@@ -36,7 +37,7 @@ const useStyles = makeStyles({
 });
 
 interface PageHeaderProps {
-  /** The page's heading. */
+  /** The page's heading, its `h1`. */
   title: ReactNode;
   /** A line under the title. */
   subtitle?: ReactNode;
@@ -57,7 +58,9 @@ export function PageHeader({ title, subtitle, actions, tabTitle, style }: PageHe
   return (
     <div className={styles.root} style={style}>
       <div className={styles.titles}>
-        <Title2 className={styles.title}>{title}</Title2>
+        <Title2 as="h1" className={styles.title}>
+          {title}
+        </Title2>
         {subtitle && <Text className={styles.subtitle}>{subtitle}</Text>}
       </div>
       {actions && <div className={styles.actions}>{actions}</div>}

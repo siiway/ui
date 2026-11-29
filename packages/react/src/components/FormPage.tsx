@@ -63,7 +63,7 @@ interface FormPageProps {
   backTo: string;
   /** The back link's text, such as the list's name. */
   backLabel: string;
-  /** The page's heading. */
+  /** The page's heading, its `h1`. */
   title: ReactNode;
   /** A line under the title. */
   subtitle?: ReactNode;
