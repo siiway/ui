@@ -336,6 +336,57 @@ test("each page header's title is the page's heading", () => {
   }
 });
 
+test("a copy button is an icon with a name, or has text, and stays focusable disabled", () => {
+  const html = (node: ReactNode) => render(node, { scheme: "light", locale: "en" }).html;
+  expect(html(<ui.CopyButton text="x" />)).toMatch(/<button[^>]*aria-label="Copy"/);
+  const withText = html(<ui.CopyButton text="x">Copy codes</ui.CopyButton>);
+  expect(withText).toMatch(/<button[^>]*>.*Copy codes<\/button>/);
+  expect(withText).not.toContain("aria-label");
+  const disabled = html(<ui.CopyButton text="x" disabled />);
+  expect(disabled).toMatch(
+    /<button[^>]*aria-disabled="true"[^>]*aria-label="Copy"|<button[^>]*aria-label="Copy"[^>]*aria-disabled="true"/,
+  );
+  // Not natively disabled, which would take it out of the tab order.
+  expect(disabled).not.toMatch(/<button[^>]*sdisabled[s=>]/);
+  // Children that render nothing leave the icon button, with its name.
+  for (const empty of ["", true, false]) {
+    expect(html(<ui.CopyButton text="x">{empty}</ui.CopyButton>)).toMatch(
+      /<button[^>]*aria-label="Copy"/,
+    );
+  }
+});
+
+test("useCopy copies what a function returns, and fails without a clipboard rather than throwing", async () => {
+  let copy!: (text: string | (() => string)) => Promise<"copied" | "failed">;
+  function Probe() {
+    copy = ui.useCopy(0).copy;
+    return null;
+  }
+  renderToString(<Probe />);
+  const nav = globalThis.navigator as unknown as Record<string, unknown>;
+  const saved = Object.getOwnPropertyDescriptor(nav, "clipboard");
+  const written: string[] = [];
+  try {
+    // A plain-http page has no clipboard.
+    Object.defineProperty(nav, "clipboard", { value: undefined, configurable: true });
+    expect(await copy("id")).toBe("failed");
+    Object.defineProperty(nav, "clipboard", {
+      value: { writeText: async (text: string) => void written.push(text) },
+      configurable: true,
+    });
+    expect(await copy(() => "worked out on click")).toBe("copied");
+    expect(
+      await copy(() => {
+        throw new Error("no code block");
+      }),
+    ).toBe("failed");
+    expect(written).toEqual(["worked out on click"]);
+  } finally {
+    if (saved) Object.defineProperty(nav, "clipboard", saved);
+    else delete nav.clipboard;
+  }
+});
+
 test("the top bar's menu button can come before the brand", () => {
   const bar = (props: Partial<ui.TopBarProps>) =>
     render(<ui.TopBar brand={{ label: "Prism", to: "/" }} onMenu={() => {}} {...props} />, {
