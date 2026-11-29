@@ -191,6 +191,71 @@ test("a page provider takes the canvas", () => {
   expect(own.html).toContain("background-color:red");
 });
 
+test("a provider without a scheme keeps the person's choice, and the theme controls show it", () => {
+  const html = (node: ReactNode, props: Partial<UiProviderProps> = {}) =>
+    renderHtml(
+      <UiProvider locale="en" {...props}>
+        {node}
+      </UiProvider>,
+    ).html;
+  const checked = (markup: string) =>
+    /aria-checked="true"[^>]*aria-label="(\w+)"/.exec(markup)?.[1];
+  // Each provider's neutral background, outermost first.
+  const backgrounds = (markup: string) =>
+    [...markup.matchAll(/--colorNeutralBackground1: (#\w+)/g)].map((m) => m[1]);
+  const [light] = backgrounds(html(null, { scheme: "light" }));
+  const [dark] = backgrounds(html(null, { scheme: "dark" }));
+
+  // On the server it is defaultMode, drawn in initialScheme when there is one.
+  const fixed = html(<ui.ThemeSwitch />, { page: true, themeMode: { defaultMode: "dark" } });
+  expect(fixed).toContain(`background-color:${ui.CANVAS.dark}`);
+  expect(checked(fixed)).toBe("Dark");
+  const cookie = html(<ui.ThemeSwitch />, { page: true, themeMode: { initialScheme: "dark" } });
+  expect(cookie).toContain(`background-color:${ui.CANVAS.dark}`);
+  expect(checked(cookie)).toBe("System");
+
+  // A provider inside draws what the outer one keeps, and its switch is the same.
+  const nested = html(
+    <UiProvider>
+      <ui.ThemeSwitch />
+    </UiProvider>,
+    { themeMode: { defaultMode: "dark" } },
+  );
+  expect(backgrounds(nested)).toEqual([dark, dark]);
+  expect(checked(nested)).toBe("Dark");
+  // One with its own scheme draws that, and still changes the page's choice.
+  const preview = html(
+    <UiProvider scheme="light">
+      <ui.ThemeSwitch />
+    </UiProvider>,
+    { themeMode: { defaultMode: "dark" } },
+  );
+  expect(backgrounds(preview)).toEqual([dark, light]);
+  expect(checked(preview)).toBe("Dark");
+  // One inside a provider given a scheme draws that scheme too.
+  const inFixed = html(
+    <UiProvider>
+      <p />
+    </UiProvider>,
+    { scheme: "dark" },
+  );
+  expect(backgrounds(inFixed)).toEqual([dark, dark]);
+
+  // With the app keeping the choice and no value, there's nothing to change,
+  // and no mode is shown as picked.
+  const none = html(<ui.ThemeSwitch />, { scheme: "light" });
+  expect(none).toMatch(/<button[^>]*disabled=""/);
+  expect(none).not.toContain('aria-checked="true"');
+  expect(
+    html(<ui.ThemeSwitch value="light" onChange={() => {}} />, { scheme: "light" }),
+  ).not.toContain('disabled=""');
+  // Half the props is still the app's: its value with no handler is read-only,
+  // not the provider's setter under the app's value.
+  const readOnly = html(<ui.ThemeSwitch value="light" />, { themeMode: { defaultMode: "dark" } });
+  expect(checked(readOnly)).toBe("Light");
+  expect(readOnly).toMatch(/<button[^>]*disabled=""/);
+});
+
 test("useThemeMode renders the default mode, drawn light or in initialScheme, on the server", () => {
   function Probe(options: ui.ThemeModeOptions) {
     const { mode, scheme } = ui.useThemeMode(options);
