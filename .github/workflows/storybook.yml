@@ -2,10 +2,11 @@ name: Storybook
 
 # Builds the Storybook. ui.siiway.org (wrangler.jsonc) shows the published
 # version: Release (release.yml) calls this on main once it publishes, and
-# rerunning that run's docs jobs redeploys it. A push to a branch that changes
-# what it's built from only builds it: preview.yml, which runs from main,
-# deploys it as the branch's Preview. Only the deploy job, which runs nothing
-# but wrangler, gets the token.
+# rerunning that run's docs jobs, or running Release by hand with nothing to
+# publish, redeploys it. A push to a branch that changes what it's built
+# from only builds it: preview.yml, which runs from main, deploys it as the
+# branch's Preview. Only the deploy job, which runs nothing but wrangler, gets
+# the token.
 #
 # Setup: CLOUDFLARE_API_TOKEN, with Workers Scripts:Edit, and Workers
 # Routes:Edit and Zone:Read on siiway.org, in the `production` environment,
