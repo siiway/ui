@@ -103,10 +103,18 @@ script by its hash.
 
 The server can't see the stored choice or the OS setting, so the provider
 renders `defaultMode`, `system` drawn light, and the client moves to the real scheme
-as it hydrates. The boot script keeps the page's background right, but cards
-and controls are light until then. A pre-rendered page has to live with
-that. A server that renders each request can draw the person's scheme from a
-cookie:
+as it hydrates. Until then the page is drawn in the scheme it was rendered
+in, and only `<html>` around it has the real one.
+
+A page rendered once for everyone, such as a static site, can carry both
+schemes: with `<UiProvider page bothSchemes>`, its colours follow the scheme
+the boot script sets on `<html>`, so it shows that one from the first paint.
+It adds about as much CSS again as the theme takes, through Griffel with the
+rest of the styles, so a server puts it in `<head>` with `renderToStyleElements`
+and a CSP nonce given to the renderer covers it.
+
+A server that renders each request can instead draw the person's scheme from
+a cookie:
 
 1. Give `schemeBootScript` and `themeMode` a `cookie`, such as
    `SCHEME_COOKIE` (`"siiway-scheme"`). The script writes the scheme there on
@@ -143,8 +151,8 @@ as two on `localhost`, need a cookie name each.
 
 ### In React
 
-`<UiProvider>` builds the theme for you. To build it yourself, for example
-for a CSS rule for the scheme you didn't render:
+`<UiProvider>` builds the theme for you, and with `bothSchemes` the rules
+for both schemes. To build it yourself, for example for a rule of your own:
 
 ```ts
 import { createCSSRuleFromTheme } from "@fluentui/react-components";

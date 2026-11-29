@@ -191,6 +191,65 @@ test("a page provider takes the canvas", () => {
   expect(own.html).toContain("background-color:red");
 });
 
+test("a page rendered once carries both schemes, for the boot script to pick", () => {
+  const neutral = (css: string) => /--colorNeutralBackground1: (#\w+)/.exec(css)?.[1];
+  const light = neutral(render(null, { scheme: "light" }).html);
+  const dark = neutral(render(null, { scheme: "dark" }).html);
+  expect(light).not.toBe(dark);
+  // The background a top bar's classes give it (its canvas).
+  const bar = <ui.TopBar brand={{ label: "Docs", to: "/" }} />;
+  const barCanvas = ({ html, styles }: ReturnType<typeof render>) => {
+    const css = renderToStaticMarkup(<>{styles}</>);
+    const classes = /<header[^>]*class="([^"]*)"/.exec(html)?.[1]?.split(" ") ?? [];
+    for (const name of classes) {
+      const found = new RegExp(`\\.${name}\\{background-color:([^;}]*)`).exec(css);
+      if (found) return found[1];
+    }
+  };
+
+  // The rules go through Griffel's static styles, which do nothing when
+  // NODE_ENV is "test"; the provider makes them on its first render.
+  const env = process.env.NODE_ENV;
+  process.env.NODE_ENV = "production";
+  let both: ReturnType<typeof render>;
+  try {
+    both = render(bar, { scheme: "light", page: true, bothSchemes: true });
+  } finally {
+    process.env.NODE_ENV = env;
+  }
+  // In the head with Griffel's own styles (so with its CSP nonce), not inline.
+  expect(both.html).not.toContain("html[data-scheme");
+  const css = renderToStaticMarkup(<>{both.styles}</>);
+  const rule = (scheme: string) =>
+    new RegExp(`html\\[data-scheme="${scheme}"\\] ?\\.siiway-both-schemes ?\\{[^}]*`).exec(
+      css,
+    )?.[0] ?? "";
+  const neutralIn = (text: string) => /--colorNeutralBackground1: ?(#\w+)/.exec(text)?.[1];
+  expect(neutralIn(rule("light"))).toBe(light);
+  expect(neutralIn(rule("dark"))).toBe(dark);
+  expect(both.html).toMatch(/class="[^"]*siiway-both-schemes/);
+  // The canvas is the one the boot script set on <html>, not the one rendered.
+  expect(both.html).toContain(`background-color:var(--siiway-canvas, ${ui.CANVAS.light})`);
+  expect(barCanvas(both)).toBe(`var(--siiway-canvas, ${ui.CANVAS.light})`);
+
+  // Without it, the page is the rendered scheme until the app loads, canvas
+  // and all, so text never sits on the other scheme's canvas.
+  const plain = render(bar, { scheme: "light", page: true });
+  expect(plain.html).not.toContain("siiway-both-schemes");
+  expect(barCanvas(plain)).toBe(ui.CANVAS.light);
+  // A provider inside a page with both draws its own scheme.
+  const nested = render(<UiProvider scheme="dark">{bar}</UiProvider>, {
+    scheme: "light",
+    page: true,
+    bothSchemes: true,
+  });
+  expect(barCanvas(nested)).toBe(ui.CANVAS.dark);
+  // And it takes a page.
+  expect(render(null, { scheme: "light", bothSchemes: true }).html).not.toContain(
+    "siiway-both-schemes",
+  );
+});
+
 test("a provider without a scheme keeps the person's choice, and the theme controls show it", () => {
   const html = (node: ReactNode, props: Partial<UiProviderProps> = {}) =>
     renderHtml(

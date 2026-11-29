@@ -59,6 +59,8 @@ export interface UiContextValue {
   onPageTitle: PageTitleHandler | null;
   /** The person's light/dark choice, when the page's provider keeps it. */
   themeMode: ThemeModeState | null;
+  /** Under a page provider with `bothSchemes`: colours follow `<html data-scheme>`. */
+  bothSchemes: boolean;
 }
 
 // What components see outside any provider; UiProvider tells it apart from
@@ -69,6 +71,7 @@ export const NO_PROVIDER: UiContextValue = {
   router: DEFAULT_ROUTER,
   onPageTitle: null,
   themeMode: null,
+  bothSchemes: false,
 };
 
 export const UiContext = createContext<UiContextValue>(NO_PROVIDER);
