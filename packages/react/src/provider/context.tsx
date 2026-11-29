@@ -61,13 +61,17 @@ export interface UiContextValue {
   themeMode: ThemeModeState | null;
 }
 
-export const UiContext = createContext<UiContextValue>({
+// What components see outside any provider; UiProvider tells it apart from
+// an outer provider's value by identity.
+export const NO_PROVIDER: UiContextValue = {
   scheme: "light",
   strings: UI_STRINGS.en,
   router: DEFAULT_ROUTER,
   onPageTitle: null,
   themeMode: null,
-});
+};
+
+export const UiContext = createContext<UiContextValue>(NO_PROVIDER);
 
 /** The library's own strings, in the locale given to `<UiProvider>`. */
 export function useUiStrings(): UiStrings {

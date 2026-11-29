@@ -232,12 +232,28 @@ test("a provider without a scheme keeps the person's choice, and the theme contr
   );
   expect(backgrounds(preview)).toEqual([dark, light]);
   expect(checked(preview)).toBe("Dark");
+  // One inside a provider given a scheme draws that scheme too.
+  const inFixed = html(
+    <UiProvider>
+      <p />
+    </UiProvider>,
+    { scheme: "dark" },
+  );
+  expect(backgrounds(inFixed)).toEqual([dark, dark]);
 
-  // With the app keeping the choice and no value, there's nothing to change.
-  expect(html(<ui.ThemeSwitch />, { scheme: "light" })).toMatch(/<button[^>]*disabled=""/);
+  // With the app keeping the choice and no value, there's nothing to change,
+  // and no mode is shown as picked.
+  const none = html(<ui.ThemeSwitch />, { scheme: "light" });
+  expect(none).toMatch(/<button[^>]*disabled=""/);
+  expect(none).not.toContain('aria-checked="true"');
   expect(
     html(<ui.ThemeSwitch value="light" onChange={() => {}} />, { scheme: "light" }),
   ).not.toContain('disabled=""');
+  // Half the props is still the app's: its value with no handler is read-only,
+  // not the provider's setter under the app's value.
+  const readOnly = html(<ui.ThemeSwitch value="light" />, { themeMode: { defaultMode: "dark" } });
+  expect(checked(readOnly)).toBe("Light");
+  expect(readOnly).toMatch(/<button[^>]*disabled=""/);
 });
 
 test("useThemeMode renders the default mode, drawn light or in initialScheme, on the server", () => {

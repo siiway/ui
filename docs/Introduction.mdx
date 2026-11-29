@@ -88,9 +88,13 @@ see [Light and dark](?path=/docs/guides-theme--docs).
 
 Every component renders on the server. Use Fluent's usual SSR setup
 (`RendererProvider`, `SSRProvider`, `renderToStyleElements`) around
-`<UiProvider>`. Pass the scheme you rendered with so the client hydrates to
-the same theme. To render the person's light or dark choice on the server,
-keep it in a cookie: see [On the server](?path=/docs/guides-theme--docs).
+`<UiProvider>`. The server can't see the person's light or dark choice, so
+keep the scheme in a cookie and give the provider what the server read from
+it, `themeMode={{ cookie, initialScheme }}`, on the server and the client
+alike, so the client hydrates to the same theme: see
+[On the server](?path=/docs/guides-theme--docs). An app that keeps the choice
+itself passes the same `scheme` on both instead, with `value` and
+`onChange` on its `ThemeSwitch`.
 
 ## Next
 

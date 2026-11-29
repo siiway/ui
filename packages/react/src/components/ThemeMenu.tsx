@@ -43,10 +43,11 @@ const useStyles = makeStyles({
 });
 
 export interface ThemeMenuProps {
-  /** The selected mode: `system`, `light` or `dark`. Defaults to the choice
-   *  `<UiProvider>` keeps. The icon shows the provider's `scheme`, not this. */
+  /** The selected mode: `system`, `light` or `dark`. Without `value` and
+   *  `onChange`, the menu shows and changes the choice `<UiProvider>` keeps.
+   *  The icon shows the provider's `scheme`, not this. */
   value?: ThemeMode;
-  /** Called with the picked mode. Defaults to storing it in `<UiProvider>`'s choice. */
+  /** Called with the picked mode, as in `ThemeSwitch`. */
   onChange?: (mode: ThemeMode) => void;
   /** The button's name and the label in its panel. Defaults to the library's "Theme". */
   label?: string;

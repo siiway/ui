@@ -9,11 +9,12 @@ import { useUiStrings, useUiThemeMode } from "../provider/context.js";
 import { Segmented } from "./Segmented.js";
 
 export interface ThemeSwitchProps {
-  /** The selected mode: `system`, `light` or `dark`. Defaults to the choice
-   *  `<UiProvider>` keeps. */
+  /** The selected mode: `system`, `light` or `dark`. Without `value` and
+   *  `onChange`, the switch shows and changes the choice `<UiProvider>`
+   *  keeps; given either, it's the app's, and the provider's is left alone. */
   value?: ThemeMode;
-  /** Called with the picked mode. Defaults to storing it in `<UiProvider>`'s
-   *  choice; with neither, the switch is disabled. */
+  /** Called with the picked mode. Without it, the switch is disabled, unless
+   *  it uses the provider's choice. */
   onChange?: (mode: ThemeMode) => void;
   /** Names the group for screen readers; defaults to the library's "Theme". */
   label?: string;
@@ -25,11 +26,16 @@ export interface ThemeSwitchProps {
 export function ThemeSwitch({ value, onChange, label, disabled, className }: ThemeSwitchProps) {
   const strings = useUiStrings();
   const kept = useUiThemeMode();
-  const change = onChange ?? kept?.setMode;
+  // The app's choice, given either prop, or else the provider's: never half
+  // of each, or picking would change one thing and show another.
+  const own = value !== undefined || onChange !== undefined;
+  const mode = own ? value : kept?.mode;
+  const change = own ? onChange : kept?.setMode;
   return (
     <Segmented<ThemeMode>
       label={label ?? strings.theme}
-      value={value ?? kept?.mode ?? "system"}
+      // With no choice to show, none is selected.
+      value={mode ?? null}
       onChange={change ?? (() => {})}
       disabled={disabled || !change}
       className={className}

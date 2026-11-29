@@ -9,7 +9,13 @@ import { CANVAS, DEFAULT_ACCENT, pickStrings, type Scheme, type UiStrings } from
 import { useContext, useMemo } from "react";
 import { useThemeMode, type ThemeModeOptions, type ThemeModeState } from "../hooks/useThemeMode.js";
 import { createTheme } from "../theme/createTheme.js";
-import { DEFAULT_ROUTER, UiContext, type PageTitleHandler, type UiRouter } from "./context.js";
+import {
+  DEFAULT_ROUTER,
+  NO_PROVIDER,
+  UiContext,
+  type PageTitleHandler,
+  type UiRouter,
+} from "./context.js";
 
 export interface UiProviderProps extends Omit<FluentProviderProps, "theme"> {
   /**
@@ -128,10 +134,12 @@ function PageScheme({ scheme }: { scheme: Scheme }) {
  * router. Wrap the app in it once, where FluentProvider used to be.
  */
 export function UiProvider(props: UiProviderProps) {
-  const outer = useContext(UiContext).themeMode;
-  if (props.scheme !== undefined) return <Provider {...props} scheme={props.scheme} kept={outer} />;
-  // Inside a provider that keeps the choice: draw what it draws.
-  if (outer) return <Provider {...props} scheme={outer.scheme} kept={outer} />;
+  const outer = useContext(UiContext);
+  const kept = outer.themeMode;
+  if (props.scheme !== undefined) return <Provider {...props} scheme={props.scheme} kept={kept} />;
+  // Inside another provider: draw what it draws, whether it keeps the choice
+  // or was given a scheme.
+  if (outer !== NO_PROVIDER) return <Provider {...props} scheme={outer.scheme} kept={kept} />;
   return <KeepingProvider {...props} />;
 }
 
