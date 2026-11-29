@@ -76,16 +76,18 @@ export function AuthShell({
   const canvas = useCanvasClass();
   return (
     <div className={mergeClasses(styles.page, canvas)}>
-      <header className={styles.header}>
-        {brand && (
-          <>
-            <BrandMark name={brand.name} iconUrl={brand.iconUrl} />
-            <Text weight="semibold" size={400}>
-              {brand.name}
-            </Text>
-          </>
-        )}
-      </header>
+      {brand ? (
+        <header className={styles.header}>
+          {/* No alt text: the name is written beside it. */}
+          <BrandMark iconUrl={brand.iconUrl} />
+          <Text weight="semibold" size={400}>
+            {brand.name}
+          </Text>
+        </header>
+      ) : (
+        // The same space, with no empty banner landmark.
+        <div className={styles.header} />
+      )}
       <main className={styles.main}>
         {above != null && (
           <div className={styles.above} style={{ maxWidth }}>

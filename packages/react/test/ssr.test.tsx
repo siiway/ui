@@ -350,3 +350,15 @@ test("a side nav asks the router which page is current, unless told", () => {
   const current = [...html.matchAll(/<a [^>]*aria-current="page"[^>]*>([^<]*)/g)].map((m) => m[1]);
   expect(current).toEqual(["Everything", "Apps", "Teams", "Section"]);
 });
+
+test("an auth shell names the site once, and has no empty banner without one", () => {
+  const html = (node: ReactNode) => render(node, { scheme: "light" }).html;
+  const branded = html(
+    <ui.AuthShell brand={{ name: "Prism", iconUrl: "/icon.png" }}>form</ui.AuthShell>,
+  );
+  expect(branded).toMatch(/<header[^>]*>.*<img[^>]*alt=""[^>]*>.*Prism.*<\/header>/);
+  expect(branded).toContain("<main");
+  const bare = html(<ui.AuthShell>form</ui.AuthShell>);
+  expect(bare).not.toContain("<header");
+  expect(bare).toContain("<main");
+});
