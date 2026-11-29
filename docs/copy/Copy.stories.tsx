@@ -21,6 +21,25 @@ Label.parameters = {
   },
 };
 
+export const WithText = () => {
+  const t = useText();
+  const codes = ["4f7k-29qx", "m3c8-7v2p", "x91d-k4fz"];
+  return (
+    <CopyButton text={() => codes.join("\n")} appearance="secondary" size="medium">
+      {t("Copy codes", "复制恢复码")}
+    </CopyButton>
+  );
+};
+
+WithText.parameters = {
+  docs: {
+    description: {
+      story:
+        '`children` puts text on the button, which says "Copied" for a moment after. `text` can be a function, called on click, for a value only known then. `appearance` and `size` default to a small subtle button.',
+    },
+  },
+};
+
 export const Trigger = () => {
   const t = useText();
   return (

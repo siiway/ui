@@ -179,3 +179,13 @@ html[data-scheme="dark"] #storybook-docs .sbdocs-preview-actions button {
 #storybook-docs .sw-full-page > * {
   min-height: 560px !important;
 }
+
+/*
+ * AppShell takes the window's height and its drawer is fixed to the window.
+ * On a docs page it stands at the same set height, and the transform keeps
+ * the drawer and its backdrop inside the example.
+ */
+#storybook-docs .sw-full-page > :has(> aside) {
+  height: 560px !important;
+  transform: translateZ(0);
+}

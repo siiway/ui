@@ -9,6 +9,7 @@ export {
   useUiNavigate,
   useUiPageTitle,
   useUiScheme,
+  useUiThemeMode,
   useUiStrings,
   type PageTitleHandler,
   type UiLinkProps,
@@ -34,6 +35,7 @@ export {
   type StatusPageProps,
 } from "./components/StatusPage.js";
 export { LoadingPage } from "./components/LoadingPage.js";
+export { AuthShell, type AuthShellProps } from "./components/AuthShell.js";
 export { EmptyState } from "./components/EmptyState.js";
 export { GetStartedPanel } from "./components/GetStartedPanel.js";
 export { ViewBanner } from "./components/ViewBanner.js";
@@ -57,6 +59,7 @@ export {
 export { Outline, type OutlineItem, type OutlineProps } from "./components/Outline.js";
 export { PrevNext, type PrevNextLink, type PrevNextProps } from "./components/PrevNext.js";
 export { LoadingBar } from "./components/LoadingBar.js";
+export { AppShell, AppShellClose, type AppShellProps } from "./components/AppShell.js";
 
 // Search
 export { SearchField, type SearchFieldProps } from "./components/SearchField.js";
@@ -119,6 +122,13 @@ export {
 export { Segmented, type SegmentedOption } from "./components/Segmented.js";
 export { ThemeSwitch, type ThemeSwitchProps } from "./components/ThemeSwitch.js";
 export { ThemeMenu, type ThemeMenuProps } from "./components/ThemeMenu.js";
+export {
+  MenuPanel,
+  MenuPanelButton,
+  MenuPanelDivider,
+  MenuPanelHeader,
+  MenuPanelRow,
+} from "./components/MenuPanel.js";
 export { Select } from "./components/Select.js";
 export { CheckboxField } from "./components/CheckboxField.js";
 export { PasswordInput } from "./components/PasswordInput.js";
@@ -126,7 +136,7 @@ export { DurationInput } from "./components/DurationInput.js";
 export { ColorPickerInput } from "./components/ColorPickerInput.js";
 
 // Copy
-export { CopyButton } from "./components/CopyButton.js";
+export { CopyButton, type CopyButtonProps } from "./components/CopyButton.js";
 export { CopyIdText, CopyIdTrigger } from "./components/CopyIdTrigger.js";
 
 // Re-exported from @siiway/ui-core for convenience

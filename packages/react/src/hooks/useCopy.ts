@@ -1,20 +1,39 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export type CopyState = "idle" | "copied" | "failed";
 
 /** Copy text to the clipboard and report how it went for a moment, so the
  *  control can say "Copied" — or "Copy failed" when clipboard access is
- *  denied (permission, insecure context), rather than claiming success. */
+ *  denied (permission, insecure context), rather than claiming success.
+ *  `copy` takes the text, or a function that returns it, called as it copies:
+ *  for a value only known then, such as what a code block shows. It resolves
+ *  to how that copy went. */
 export function useCopy(resetMs = 1500) {
   const [state, setState] = useState<CopyState>("idle");
-  const copy = (text: string) =>
-    navigator.clipboard.writeText(text).then(
-      () => flash("copied"),
-      () => flash("failed"),
-    );
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  // The latest copy: only it reports, so an earlier one that settles later
+  // can't replace its outcome.
+  const latest = useRef(0);
+  useEffect(() => () => clearTimeout(timer.current), []);
   function flash(next: CopyState) {
+    // A second copy starts its own moment, not the rest of the first.
+    clearTimeout(timer.current);
     setState(next);
-    setTimeout(() => setState("idle"), resetMs);
+    timer.current = setTimeout(() => setState("idle"), resetMs);
+  }
+  // Up to the first await, this runs in the click that called it, as Safari
+  // needs. No clipboard (a plain-http page) or a throwing `text` is a failure.
+  async function copy(text: string | (() => string)): Promise<"copied" | "failed"> {
+    const id = ++latest.current;
+    let outcome: "copied" | "failed";
+    try {
+      await navigator.clipboard.writeText(typeof text === "function" ? text() : text);
+      outcome = "copied";
+    } catch {
+      outcome = "failed";
+    }
+    if (id === latest.current) flash(outcome);
+    return outcome;
   }
   return { state, copy };
 }

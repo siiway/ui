@@ -1,18 +1,38 @@
 import {
   FluentProvider,
+  createCSSRuleFromTheme,
   makeStaticStyles,
+  mergeClasses,
   tokens,
   useIsomorphicLayoutEffect,
   type FluentProviderProps,
 } from "@fluentui/react-components";
 import { CANVAS, DEFAULT_ACCENT, pickStrings, type Scheme, type UiStrings } from "@siiway/ui-core";
-import { useMemo } from "react";
+import { useContext, useMemo, useSyncExternalStore, type CSSProperties } from "react";
+import { useThemeMode, type ThemeModeOptions, type ThemeModeState } from "../hooks/useThemeMode.js";
 import { createTheme } from "../theme/createTheme.js";
-import { DEFAULT_ROUTER, UiContext, type PageTitleHandler, type UiRouter } from "./context.js";
+import {
+  DEFAULT_ROUTER,
+  NO_PROVIDER,
+  UiContext,
+  type PageTitleHandler,
+  type UiRouter,
+} from "./context.js";
 
 export interface UiProviderProps extends Omit<FluentProviderProps, "theme"> {
-  /** The scheme to render in: `useThemeMode().scheme`, or the app's own. */
-  scheme: Scheme;
+  /**
+   * The scheme to render in, when the app keeps the light/dark choice itself
+   * or draws a fixed one. Leave it out and the provider keeps the person's
+   * choice (`themeMode`), or a provider inside another follows the outer one.
+   */
+  scheme?: Scheme;
+  /**
+   * How the provider keeps the person's choice when it has no `scheme`:
+   * `useThemeMode`'s options (`storageKey`, `defaultMode`, `cookie`,
+   * `initialScheme`). `ThemeSwitch` and `ThemeMenu` show and change it, and
+   * `useUiThemeMode()` gives it to your own components.
+   */
+  themeMode?: ThemeModeOptions;
   /**
    * This provider is the page. It takes the canvas colour, removes the
    * body's margin, and draws `<html>` in the scheme (`data-scheme`,
@@ -22,6 +42,14 @@ export interface UiProviderProps extends Omit<FluentProviderProps, "theme"> {
    * scrollbars are thin. Set it on the app's outermost provider only.
    */
   page?: boolean;
+  /**
+   * With `page`, for a page rendered once for everyone, such as a static
+   * site: it carries both schemes' colours, keyed on `<html data-scheme>`,
+   * so the scheme `schemeBootScript` picks shows before the app loads, not
+   * the one the page was rendered in. It adds about as much CSS again as the
+   * theme takes. Without `page` it does nothing.
+   */
+  bothSchemes?: boolean;
   /** Brand colour; missing or invalid gives Fluent's blue. */
   accent?: string | null;
   /** BCP-47 tag for the library's own strings: `zh*` is Chinese, anything else English. */
@@ -83,12 +111,30 @@ const usePageStyles = makeStaticStyles({
   },
 });
 
+const subscribeNothing = () => () => {};
+
+// False while hydrating, true from the render after (and at once in a render
+// that doesn't hydrate).
+function useHydrated(): boolean {
+  return useSyncExternalStore(
+    subscribeNothing,
+    () => true,
+    () => false,
+  );
+}
+
 // <html> in the page's scheme, for what lies outside the provider: the
 // overscroll area, the scrollbars, form controls' native parts, the app's CSS
 // (--siiway-canvas) and the browser's own bar (theme-color).
-function PageScheme({ scheme }: { scheme: Scheme }) {
+function PageScheme({ scheme, both }: { scheme: Scheme; both: boolean }) {
   usePageStyles();
+  // Hydrating a page with both schemes, `scheme` is the one the server drew,
+  // and <html> has the one the boot script picked, which the page shows. Left
+  // as it is until the render after, which brings the app's own scheme.
+  const hydrated = useHydrated();
+  const hold = both && !hydrated;
   useIsomorphicLayoutEffect(() => {
+    if (hold) return;
     const root = document.documentElement;
     const canvas = CANVAS[scheme];
     root.setAttribute("data-scheme", scheme);
@@ -107,7 +153,36 @@ function PageScheme({ scheme }: { scheme: Scheme }) {
       root.style.removeProperty("--siiway-canvas");
       metas.forEach((meta, i) => (meta.content = colors[i]!));
     };
-  }, [scheme]);
+  }, [scheme, hold]);
+  return null;
+}
+
+// For bothSchemes: each scheme's tokens, keyed on <html data-scheme>, which the
+// boot script sets before the page paints. They outrank FluentProvider's own
+// rule for its class, and agree with it once the provider draws the page's
+// scheme.
+const BOTH_SCHEMES = "siiway-both-schemes";
+
+// Through Griffel, as static styles: the renderer gives them its attributes
+// (a CSP nonce) and, on the server, puts them in the head with the rest. One
+// hook per accent, made once.
+const bothSchemesStyles = new Map<string, () => void>();
+
+function BothSchemes({ accent }: { accent?: string | null }) {
+  const key = accent ?? "";
+  let useRules = bothSchemesStyles.get(key);
+  if (!useRules) {
+    useRules = makeStaticStyles(
+      (["light", "dark"] as const).map((scheme) =>
+        createCSSRuleFromTheme(
+          `html[data-scheme="${scheme}"] .${BOTH_SCHEMES}`,
+          createTheme({ scheme, accent }),
+        ),
+      ),
+    );
+    bothSchemesStyles.set(key, useRules);
+  }
+  useRules();
   return null;
 }
 
@@ -115,9 +190,28 @@ function PageScheme({ scheme }: { scheme: Scheme }) {
  * Fluent's provider with the SiiWay theme, plus the library's strings and
  * router. Wrap the app in it once, where FluentProvider used to be.
  */
-export function UiProvider({
+export function UiProvider(props: UiProviderProps) {
+  const outer = useContext(UiContext);
+  const kept = outer.themeMode;
+  if (props.scheme !== undefined) return <Provider {...props} scheme={props.scheme} kept={kept} />;
+  // Inside another provider: draw what it draws, whether it keeps the choice
+  // or was given a scheme.
+  if (outer !== NO_PROVIDER) return <Provider {...props} scheme={outer.scheme} kept={kept} />;
+  return <KeepingProvider {...props} />;
+}
+
+// The outermost provider without a scheme keeps the person's choice.
+function KeepingProvider({ themeMode, ...props }: UiProviderProps) {
+  const kept = useThemeMode(themeMode);
+  return <Provider {...props} scheme={kept.scheme} kept={kept} />;
+}
+
+function Provider({
   scheme,
+  kept,
+  themeMode: _options,
   page,
+  bothSchemes,
   accent,
   locale,
   strings,
@@ -125,7 +219,8 @@ export function UiProvider({
   onPageTitle,
   children,
   ...rest
-}: UiProviderProps) {
+}: UiProviderProps & { scheme: Scheme; kept: ThemeModeState | null }) {
+  const both = !!(page && bothSchemes);
   const theme = useMemo(() => createTheme({ scheme, accent }), [scheme, accent]);
   const resolved = useMemo(() => pickStrings(locale, strings), [locale, strings]);
   const value = useMemo(
@@ -134,15 +229,27 @@ export function UiProvider({
       strings: resolved,
       router: router ?? DEFAULT_ROUTER,
       onPageTitle: onPageTitle ?? null,
+      themeMode: kept,
+      bothSchemes: both,
     }),
-    [scheme, resolved, router, onPageTitle],
+    [scheme, resolved, router, onPageTitle, kept, both],
   );
-  // Fluent paints its provider colorNeutralBackground1; the page is the canvas.
-  const style = page ? { backgroundColor: CANVAS[scheme], ...rest.style } : rest.style;
+  // Fluent paints its provider colorNeutralBackground1; the page is the canvas,
+  // with bothSchemes the one <html> has.
+  const canvas = both ? `var(--siiway-canvas, ${CANVAS[scheme]})` : CANVAS[scheme];
+  const style: CSSProperties | undefined = page
+    ? { backgroundColor: canvas, ...rest.style }
+    : rest.style;
   return (
-    <FluentProvider theme={theme} {...rest} style={style}>
+    <FluentProvider
+      theme={theme}
+      {...rest}
+      className={both ? mergeClasses(BOTH_SCHEMES, rest.className) : rest.className}
+      style={style}
+    >
       <LookStyles />
-      {page && <PageScheme scheme={scheme} />}
+      {both && <BothSchemes accent={accent} />}
+      {page && <PageScheme scheme={scheme} both={both} />}
       <UiContext.Provider value={value}>{children}</UiContext.Provider>
     </FluentProvider>
   );

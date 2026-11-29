@@ -62,6 +62,10 @@ export interface UiStrings {
   openNavigation: string;
   /** Names the top bar's links for screen readers. */
   primaryNavigation: string;
+  /** Names the app shell's sidebar while it is a drawer. */
+  navigation: string;
+  /** The button in the drawer that closes it. */
+  closeNavigation: string;
 
   /** A duration as the duration field shows it, e.g. "30 days". It must read
    *  back with `parseDuration`. */
