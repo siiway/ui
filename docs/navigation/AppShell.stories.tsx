@@ -29,6 +29,7 @@ export const Default = () => {
     <AppShell
       open={open}
       onOpenChange={setOpen}
+      drawerBelow={768}
       headerOnlyWithDrawer
       header={
         <TopBar
@@ -41,7 +42,7 @@ export const Default = () => {
       sidebar={
         <>
           <div className={styles.brand}>
-            <BrandMark name="SiiWay" iconUrl="https://icons.siiway.org/siiway/icon.svg" size={24} />
+            <BrandMark iconUrl="https://icons.siiway.org/siiway/icon.svg" size={24} />
             <Text weight="semibold" className={styles.name} truncate wrap={false}>
               SiiWay
             </Text>

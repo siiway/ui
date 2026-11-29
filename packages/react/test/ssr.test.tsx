@@ -464,3 +464,18 @@ test("an auth shell names the site once, and has no empty banner without one", (
   expect(bare).not.toContain("<header");
   expect(bare).toContain("<main");
 });
+
+test("an app shell renders on the server, with no modal until the browser shows a drawer", () => {
+  const { html } = render(
+    <ui.AppShell open onOpenChange={() => {}} sidebar={<a href="/">Home</a>}>
+      page
+    </ui.AppShell>,
+    { scheme: "light", locale: "en" },
+  );
+  expect(html).toMatch(/<aside[^>]*>.*Home.*<\/aside>/);
+  expect(html).toMatch(/<main[^>]*>page<\/main>/);
+  // The server can't tell the window's width, so the open sidebar isn't
+  // announced as a dialog until the browser says it is a drawer.
+  expect(html).not.toContain('role="dialog"');
+  expect(html).not.toContain("aria-modal");
+});

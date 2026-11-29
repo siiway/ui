@@ -3,18 +3,22 @@
 // with Fluent's OverlayDrawer and a width check in JavaScript. This one is CSS,
 // so it renders on the server; only focus and closing need the browser.
 //
-// While a drawer, the sidebar is out of the tab order until opened. Open, it
-// is a modal dialog: focus moves into it, the page behind is inert, and
-// Escape, the backdrop, a link in it, AppShellClose or the window growing
-// past the width close it, with focus back where it was.
+// While a drawer, the sidebar is inert until opened, and again as soon as it
+// starts to close. Open, it is a modal dialog: focus moves into it and Tab
+// wraps around in it, the page behind is
+// inert, and Escape, the backdrop, a link in it, AppShellClose or the window
+// growing past the width close it, with focus back where it was, or on the
+// page when that has gone from view.
 
 import { Button, makeStyles, mergeClasses, tokens } from "@fluentui/react-components";
 import { DismissRegular } from "@fluentui/react-icons";
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useRef,
+  useSyncExternalStore,
   type KeyboardEvent,
   type MouseEvent,
   type ReactNode,
@@ -96,8 +100,43 @@ const useStyles = makeStyles({
     overflowY: "auto",
     display: "flex",
     flexDirection: "column",
+    // Focused only when the drawer closes and its opener has gone.
+    ":focus-visible": { outline: "none" },
   },
 });
+
+// Whether the window is below the width, kept up to date; on the server, and
+// while hydrating, it isn't (the CSS draws the drawer either way).
+function useBelow(query: string): boolean {
+  const subscribe = useCallback(
+    (onChange: () => void) => {
+      const media = window.matchMedia(query);
+      media.addEventListener("change", onChange);
+      return () => media.removeEventListener("change", onChange);
+    },
+    [query],
+  );
+  return useSyncExternalStore(
+    subscribe,
+    () => window.matchMedia(query).matches,
+    () => false,
+  );
+}
+
+// Something focus can go back to: still in the page and drawn.
+function canFocus(element: HTMLElement | null): element is HTMLElement {
+  return !!element && element.isConnected && element.getClientRects().length > 0;
+}
+
+const TABBABLE =
+  'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+// What Tab reaches in the drawer, in order.
+function tabbables(root: HTMLElement): HTMLElement[] {
+  return Array.from(root.querySelectorAll<HTMLElement>(TABBABLE)).filter(
+    (element) => element.tabIndex >= 0 && canFocus(element),
+  );
+}
 
 interface ShellState {
   drawerBelow: 768 | 960;
@@ -121,8 +160,8 @@ export interface AppShellProps {
    *  a link in the drawer, `AppShellClose`, or the window growing past
    *  `drawerBelow`. */
   onOpenChange: (open: boolean) => void;
-  /** The width from which down the sidebar is a drawer: 768 (the default) or
-   *  960. Give `TopBar` the same as `menuBelow`. */
+  /** The width from which down the sidebar is a drawer: 960 (the default) or
+   *  768. `TopBar`'s `menuBelow` has the same default; change both together. */
   drawerBelow?: 768 | 960;
   /** The sidebar's width in px. Defaults to 240. */
   sidebarWidth?: number;
@@ -135,7 +174,7 @@ export function AppShell({
   headerOnlyWithDrawer,
   open,
   onOpenChange,
-  drawerBelow = 768,
+  drawerBelow = 960,
   sidebarWidth = 240,
 }: AppShellProps) {
   const styles = useStyles();
@@ -143,23 +182,40 @@ export function AppShell({
   const canvas = useCanvasClass();
   const aside = useRef<HTMLElement>(null);
   const column = useRef<HTMLDivElement>(null);
+  const main = useRef<HTMLElement>(null);
   const query = `(max-width: ${drawerBelow}px)`;
   const narrow = drawerBelow === 768;
+  const isDrawer = useBelow(query);
+  const modal = open && isDrawer;
 
-  // Open as a drawer: focus in, the page inert, and back out on close.
+  // A closed drawer is inert at once, though it takes a moment to slide out.
+  // Set here, not as a prop: React 18 and 19 read `inert` differently.
   useEffect(() => {
-    if (!open || !window.matchMedia(query).matches) return;
+    const drawer = aside.current;
+    if (isDrawer && !open) drawer?.setAttribute("inert", "");
+    else drawer?.removeAttribute("inert");
+  }, [isDrawer, open]);
+
+  // Open as a drawer, including an open sidebar the window narrows under:
+  // focus in, the page inert, and back out on close.
+  useEffect(() => {
+    if (!modal) return;
     const before = document.activeElement as HTMLElement | null;
     const drawer = aside.current;
     const page = column.current;
+    const fallback = main.current;
     drawer?.focus();
     page?.setAttribute("inert", "");
     return () => {
       page?.removeAttribute("inert");
-      const inside = drawer?.contains(document.activeElement);
-      if (inside || document.activeElement === document.body) before?.focus();
+      const active = document.activeElement;
+      if (!drawer?.contains(active) && active !== document.body) return;
+      // The opener may have gone from view, such as a header shown only
+      // with the drawer, after the window grew.
+      if (canFocus(before)) before.focus();
+      else fallback?.focus();
     };
-  }, [open, query]);
+  }, [modal]);
 
   // A window that grows past the width has no drawer to keep open.
   useEffect(() => {
@@ -173,9 +229,26 @@ export function AppShell({
   }, [open, query, onOpenChange]);
 
   const onKeyDown = (event: KeyboardEvent) => {
-    if (open && event.key === "Escape") {
+    if (!modal) return;
+    if (event.key === "Escape") {
       event.stopPropagation();
       onOpenChange(false);
+      return;
+    }
+    // Tab wraps around in the drawer, so it never reaches the browser's bar.
+    if (event.key !== "Tab" || !aside.current) return;
+    const stops = tabbables(aside.current);
+    const first = stops[0];
+    const last = stops[stops.length - 1];
+    const active = document.activeElement;
+    if (!first || !last) {
+      event.preventDefault();
+    } else if (event.shiftKey && (active === first || active === aside.current)) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && active === last) {
+      event.preventDefault();
+      first.focus();
     }
   };
   // A link followed from the drawer leaves it behind.
@@ -195,9 +268,9 @@ export function AppShell({
         <aside
           ref={aside}
           tabIndex={-1}
-          role={open ? "dialog" : undefined}
-          aria-modal={open ? true : undefined}
-          aria-label={open ? strings.navigation : undefined}
+          role={modal ? "dialog" : undefined}
+          aria-modal={modal ? true : undefined}
+          aria-label={modal ? strings.navigation : undefined}
           className={mergeClasses(
             styles.sidebar,
             canvas,
@@ -222,7 +295,9 @@ export function AppShell({
               {header}
             </div>
           )}
-          <main className={styles.main}>{children}</main>
+          <main ref={main} tabIndex={-1} className={styles.main}>
+            {children}
+          </main>
         </div>
       </div>
     </ShellContext.Provider>
