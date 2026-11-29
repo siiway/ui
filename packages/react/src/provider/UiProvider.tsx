@@ -8,7 +8,7 @@ import {
   type FluentProviderProps,
 } from "@fluentui/react-components";
 import { CANVAS, DEFAULT_ACCENT, pickStrings, type Scheme, type UiStrings } from "@siiway/ui-core";
-import { useMemo, type CSSProperties } from "react";
+import { useMemo, useSyncExternalStore, type CSSProperties } from "react";
 import { createTheme } from "../theme/createTheme.js";
 import { DEFAULT_ROUTER, UiContext, type PageTitleHandler, type UiRouter } from "./context.js";
 
@@ -93,12 +93,30 @@ const usePageStyles = makeStaticStyles({
   },
 });
 
+const subscribeNothing = () => () => {};
+
+// False while hydrating, true from the render after (and at once in a render
+// that doesn't hydrate).
+function useHydrated(): boolean {
+  return useSyncExternalStore(
+    subscribeNothing,
+    () => true,
+    () => false,
+  );
+}
+
 // <html> in the page's scheme, for what lies outside the provider: the
 // overscroll area, the scrollbars, form controls' native parts, the app's CSS
 // (--siiway-canvas) and the browser's own bar (theme-color).
-function PageScheme({ scheme }: { scheme: Scheme }) {
+function PageScheme({ scheme, both }: { scheme: Scheme; both: boolean }) {
   usePageStyles();
+  // Hydrating a page with both schemes, `scheme` is the one the server drew,
+  // and <html> has the one the boot script picked, which the page shows. Left
+  // as it is until the render after, which brings the app's own scheme.
+  const hydrated = useHydrated();
+  const hold = both && !hydrated;
   useIsomorphicLayoutEffect(() => {
+    if (hold) return;
     const root = document.documentElement;
     const canvas = CANVAS[scheme];
     root.setAttribute("data-scheme", scheme);
@@ -117,7 +135,7 @@ function PageScheme({ scheme }: { scheme: Scheme }) {
       root.style.removeProperty("--siiway-canvas");
       metas.forEach((meta, i) => (meta.content = colors[i]!));
     };
-  }, [scheme]);
+  }, [scheme, hold]);
   return null;
 }
 
@@ -187,7 +205,7 @@ export function UiProvider({
     >
       <LookStyles />
       {both && <BothSchemes accent={accent} />}
-      {page && <PageScheme scheme={scheme} />}
+      {page && <PageScheme scheme={scheme} both={both} />}
       <UiContext.Provider value={value}>{children}</UiContext.Provider>
     </FluentProvider>
   );
