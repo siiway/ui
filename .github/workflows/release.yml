@@ -117,9 +117,14 @@ jobs:
           fi
 
   # ui.siiway.org shows the published version: the docs at this commit,
-  # deployed from main only.
+  # deployed from main only. Deployed after a publish, or by running this by
+  # hand on main with nothing to publish.
   docs:
-    needs: publish
+    needs: [build, publish]
+    if: >-
+      !cancelled() && (needs.publish.result == 'success' ||
+      (github.event_name == 'workflow_dispatch' &&
+      needs.build.outputs.pending == 'false'))
     permissions:
       contents: read
     uses: ./.github/workflows/storybook.yml
