@@ -123,5 +123,8 @@ jobs:
     permissions:
       contents: read
     uses: ./.github/workflows/storybook.yml
+    # The deploy job's environment secret reaches a called workflow only
+    # through its caller.
+    secrets: inherit
     with:
       site: true
