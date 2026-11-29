@@ -44,6 +44,7 @@ export const zh: UiStrings = {
   commandClose: "关闭",
 
   onThisPage: "目录",
+  loading: "加载中",
   openNavigation: "打开导航",
   primaryNavigation: "主导航",
   navigation: "导航",

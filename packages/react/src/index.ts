@@ -34,6 +34,7 @@ export {
   type StatusPageAction,
   type StatusPageProps,
 } from "./components/StatusPage.js";
+export { LoadingPage } from "./components/LoadingPage.js";
 export { AuthShell, type AuthShellProps } from "./components/AuthShell.js";
 export { EmptyState } from "./components/EmptyState.js";
 export { GetStartedPanel } from "./components/GetStartedPanel.js";

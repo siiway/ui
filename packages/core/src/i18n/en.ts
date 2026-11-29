@@ -44,6 +44,7 @@ export const en: UiStrings = {
   commandClose: "to close",
 
   onThisPage: "On this page",
+  loading: "Loading",
   openNavigation: "Open navigation",
   primaryNavigation: "Primary",
   navigation: "Navigation",
