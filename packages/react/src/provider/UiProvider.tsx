@@ -29,7 +29,7 @@ export interface UiProviderProps extends Omit<FluentProviderProps, "theme"> {
    * site: it carries both schemes' colours, keyed on `<html data-scheme>`,
    * so the scheme `schemeBootScript` picks shows before the app loads, not
    * the one the page was rendered in. It adds about as much CSS again as the
-   * theme takes.
+   * theme takes. Without `page` it does nothing.
    */
   bothSchemes?: boolean;
   /** Brand colour; missing or invalid gives Fluent's blue. */
