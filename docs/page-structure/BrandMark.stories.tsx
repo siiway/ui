@@ -1,10 +1,15 @@
-import type { Meta } from "@storybook/react-vite";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { BrandMark } from "@siiway/ui-react";
 import { Demo } from "../helpers";
 import descriptionMd from "./BrandMarkDescription.md?raw";
 
-export const Default = () => {
-  return <BrandMark name="SiiWay" iconUrl="https://icons.siiway.org/siiway/icon.svg" />;
+type Story = StoryObj<typeof BrandMark>;
+
+export const Default: Story = {
+  args: { name: "SiiWay", iconUrl: "https://icons.siiway.org/siiway/icon.svg" },
+  render: function Default(args) {
+    return <BrandMark {...args} />;
+  },
 };
 
 export const Sizes = () => {
@@ -28,6 +33,10 @@ Sizes.parameters = {
 const meta = {
   title: "Page structure/BrandMark",
   component: BrandMark,
+  argTypes: {
+    name: { control: "text" },
+    iconUrl: { control: "text" },
+  },
   parameters: { docs: { description: { component: descriptionMd } } },
-} satisfies Meta;
+} satisfies Meta<typeof BrandMark>;
 export default meta;

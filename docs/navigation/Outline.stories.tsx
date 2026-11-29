@@ -1,4 +1,4 @@
-import type { Meta } from "@storybook/react-vite";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Outline } from "@siiway/ui-react";
 import { Demo, useText } from "../helpers";
 import descriptionMd from "./OutlineDescription.md?raw";
@@ -6,18 +6,23 @@ import descriptionMd from "./OutlineDescription.md?raw";
 // The items are the headings of this docs page (the stories' own), so the
 // outline follows the page as you scroll, and a click takes you to one.
 
-export const Default = () => {
-  return (
-    <Demo maxWidth={240}>
-      <Outline
-        items={[
-          { id: "default", label: "Default", depth: 3 },
-          { id: "label", label: "Label", depth: 3 },
-          { id: "nested", label: "Nested", depth: 3 },
-        ]}
-      />
-    </Demo>
-  );
+type Story = StoryObj<typeof Outline>;
+
+export const Default: Story = {
+  args: {
+    items: [
+      { id: "default", label: "Default", depth: 3 },
+      { id: "label", label: "Label", depth: 3 },
+      { id: "nested", label: "Nested", depth: 3 },
+    ],
+  },
+  render: function Default(args) {
+    return (
+      <Demo maxWidth={240}>
+        <Outline {...args} />
+      </Demo>
+    );
+  },
 };
 
 export const Label = () => {
@@ -75,6 +80,11 @@ Nested.parameters = {
 const meta = {
   title: "Navigation/Outline",
   component: Outline,
+  argTypes: {
+    label: { control: "text" },
+    lang: { control: "text" },
+    className: { control: false },
+  },
   parameters: { docs: { description: { component: descriptionMd } } },
-} satisfies Meta;
+} satisfies Meta<typeof Outline>;
 export default meta;

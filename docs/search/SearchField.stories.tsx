@@ -1,4 +1,4 @@
-import type { Meta } from "@storybook/react-vite";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Button, Spinner } from "@fluentui/react-components";
 import { DismissRegular } from "@fluentui/react-icons";
 import { SearchField } from "@siiway/ui-react";
@@ -6,19 +6,24 @@ import { useState } from "react";
 import { Demo, useText } from "../helpers";
 import descriptionMd from "./SearchFieldDescription.md?raw";
 
-export const Default = () => {
-  const t = useText();
-  const [query, setQuery] = useState("");
-  return (
-    <Demo maxWidth={520}>
-      <SearchField
-        value={query}
-        onChange={(_, d) => setQuery(d.value)}
-        placeholder={t("Search the docs", "搜索文档")}
-        aria-label={t("Search", "搜索")}
-      />
-    </Demo>
-  );
+type Story = StoryObj<typeof SearchField>;
+
+export const Default: Story = {
+  render: function Default(args) {
+    const t = useText();
+    const [query, setQuery] = useState("");
+    return (
+      <Demo maxWidth={520}>
+        <SearchField
+          {...args}
+          value={query}
+          onChange={(_, d) => setQuery(d.value)}
+          placeholder={args.placeholder ?? t("Search the docs", "搜索文档")}
+          aria-label={args["aria-label"] ?? t("Search", "搜索")}
+        />
+      </Demo>
+    );
+  },
 };
 
 export const ClearButton = () => {
@@ -91,6 +96,7 @@ Large.parameters = {
 const meta = {
   title: "Search/SearchField",
   component: SearchField,
+  argTypes: { children: { control: false } },
   parameters: { docs: { description: { component: descriptionMd } } },
-} satisfies Meta;
+} satisfies Meta<typeof SearchField>;
 export default meta;

@@ -1,21 +1,25 @@
-import type { Meta } from "@storybook/react-vite";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Text, makeStyles } from "@fluentui/react-components";
 import { SearchButton } from "@siiway/ui-react";
 import { useState } from "react";
 import { Demo, useText } from "../helpers";
 import descriptionMd from "./SearchButtonDescription.md?raw";
 
-export const Default = () => {
-  const t = useText();
-  const [clicks, setClicks] = useState(0);
-  return (
-    <Demo layout="stack">
-      <SearchButton onClick={() => setClicks((n) => n + 1)} />
-      <Text size={200} font="monospace">
-        {t(`Opened ${clicks} times`, `已打开 ${clicks} 次`)}
-      </Text>
-    </Demo>
-  );
+type Story = StoryObj<typeof SearchButton>;
+
+export const Default: Story = {
+  render: function Default(args) {
+    const t = useText();
+    const [clicks, setClicks] = useState(0);
+    return (
+      <Demo layout="stack">
+        <SearchButton {...args} onClick={() => setClicks((n) => n + 1)} />
+        <Text size={200} font="monospace">
+          {t(`Opened ${clicks} times`, `已打开 ${clicks} 次`)}
+        </Text>
+      </Demo>
+    );
+  },
 };
 
 const useStyles = makeStyles({ sidebar: { width: "100%" } });
@@ -56,6 +60,11 @@ NoShortcut.parameters = {
 const meta = {
   title: "Search/SearchButton",
   component: SearchButton,
+  argTypes: {
+    label: { control: "text" },
+    onClick: { control: false },
+    className: { control: false },
+  },
   parameters: { docs: { description: { component: descriptionMd } } },
-} satisfies Meta;
+} satisfies Meta<typeof SearchButton>;
 export default meta;

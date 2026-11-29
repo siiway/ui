@@ -10,7 +10,7 @@ import "./fluent/styles.css";
 import "./docs.css";
 import { tokens } from "@fluentui/react-components";
 import { UiProvider, type UiLinkProps, type UiRouter } from "@siiway/ui-react";
-import type { Decorator, Preview } from "@storybook/react-vite";
+import type { ArgTypesEnhancer, Decorator, Preview } from "@storybook/react-vite";
 import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
 import { StoryLocaleContext } from "../docs/helpers";
 import { withAriaLive } from "./fluent/decorators/withAriaLive";
@@ -109,12 +109,34 @@ const withUiProvider: Decorator = (Story, { id, globals, viewMode, parameters })
   );
 };
 
+// No control for arrays and objects: Storybook's is a JSON tree, no help to a
+// reader. The row stays, with its description; the example keeps its sample.
+// This runs before Storybook picks the controls, which keeps any already set,
+// so it marks the types Storybook would give the tree (a story's own control,
+// such as "text" for a ReactNode label, stays).
+const SIMPLE = new Set(["boolean", "string", "number", "enum", "function", "symbol"]);
+const noObjectControls: ArgTypesEnhancer = ({ argTypes }) =>
+  Object.fromEntries(
+    Object.entries(argTypes).map(([name, argType]) => {
+      const type = argType.type as { name?: string } | undefined;
+      const tree = type?.name && !SIMPLE.has(type.name) && !argType.options;
+      return [
+        name,
+        tree && argType.control === undefined ? { ...argType, control: false } : argType,
+      ];
+    }),
+  );
+noObjectControls.secondPass = true;
+
 const preview: Preview = {
   decorators: [withUiProvider, withAriaLive as Decorator],
+  argTypesEnhancers: [noObjectControls],
   initialGlobals: INITIAL_GLOBALS,
   parameters: {
     viewMode: "docs",
-    controls: { disable: true, expanded: true },
+    // Each page's first example takes its props from args, which the table
+    // under it changes (FluentDocsPage).
+    controls: { expanded: true },
     layout: "fullscreen",
     docs: {
       container: FluentDocsContainer,

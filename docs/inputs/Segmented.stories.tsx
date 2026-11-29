@@ -1,25 +1,30 @@
-import type { Meta } from "@storybook/react-vite";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { LinkRegular, LockClosedRegular } from "@fluentui/react-icons";
 import { Segmented } from "@siiway/ui-react";
 import { useState } from "react";
 import { useText } from "../helpers";
 import descriptionMd from "./SegmentedDescription.md?raw";
 
-export const Default = () => {
-  const t = useText();
-  const [view, setView] = useState<"list" | "grid" | "board">("list");
-  return (
-    <Segmented
-      label={t("View", "视图")}
-      value={view}
-      onChange={setView}
-      options={[
-        { value: "list", label: t("List", "列表") },
-        { value: "grid", label: t("Grid", "网格") },
-        { value: "board", label: t("Board", "看板") },
-      ]}
-    />
-  );
+type Story = StoryObj<typeof Segmented>;
+
+export const Default: Story = {
+  render: function Default(args) {
+    const t = useText();
+    const [view, setView] = useState<"list" | "grid" | "board">("list");
+    return (
+      <Segmented
+        {...args}
+        label={args.label ?? t("View", "视图")}
+        value={view}
+        onChange={setView}
+        options={[
+          { value: "list", label: t("List", "列表") },
+          { value: "grid", label: t("Grid", "网格") },
+          { value: "board", label: t("Board", "看板") },
+        ]}
+      />
+    );
+  },
 };
 
 export const Brand = () => {
@@ -114,6 +119,13 @@ export const Disabled = () => {
 const meta = {
   title: "Inputs/Segmented",
   component: Segmented,
+  argTypes: {
+    label: { control: "text" },
+    value: { control: false },
+    options: { control: false },
+    onChange: { control: false },
+    className: { control: false },
+  },
   parameters: { docs: { description: { component: descriptionMd } } },
-} satisfies Meta;
+} satisfies Meta<typeof Segmented>;
 export default meta;

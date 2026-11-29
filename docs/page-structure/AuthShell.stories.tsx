@@ -1,4 +1,4 @@
-import type { Meta } from "@storybook/react-vite";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import {
   Button,
   Field,
@@ -27,6 +27,8 @@ const useStyles = makeStyles({
 });
 
 const BRAND = { name: "SiiWay", iconUrl: "https://icons.siiway.org/siiway/icon.svg" };
+
+type Story = StoryObj<typeof AuthShell>;
 
 function SignIn() {
   const t = useText();
@@ -61,11 +63,16 @@ function Legal() {
   );
 }
 
-export const Default = () => (
-  <AuthShell brand={BRAND} footer={<Legal />}>
-    <SignIn />
-  </AuthShell>
-);
+export const Default: Story = {
+  args: { brand: BRAND },
+  render: function Default(args) {
+    return (
+      <AuthShell {...args} footer={<Legal />}>
+        <SignIn />
+      </AuthShell>
+    );
+  },
+};
 
 export const Notices = () => {
   const t = useText();
@@ -101,7 +108,12 @@ Notices.parameters = {
 const meta = {
   title: "Page structure/AuthShell",
   component: AuthShell,
+  argTypes: {
+    children: { control: false },
+    above: { control: false },
+    footer: { control: false },
+  },
   // A whole page: see fullPage in .storybook/preview.tsx.
   parameters: { fullPage: true, docs: { description: { component: descriptionMd } } },
-} satisfies Meta;
+} satisfies Meta<typeof AuthShell>;
 export default meta;

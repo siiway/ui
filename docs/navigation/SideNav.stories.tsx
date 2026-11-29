@@ -1,4 +1,4 @@
-import type { Meta } from "@storybook/react-vite";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { makeStyles, mergeClasses, tokens } from "@fluentui/react-components";
 import {
   AppsRegular,
@@ -25,28 +25,33 @@ const useStyles = makeStyles({
   tall: { height: "360px" },
 });
 
-export const Default = () => {
-  const t = useText();
-  const styles = useStyles();
-  return (
-    <SideNav
-      label={t("Main", "主导航")}
-      className={styles.column}
-      groups={[
-        {
-          items: [
-            { label: t("Overview", "概览"), to: "/", icon: <HomeRegular />, end: true },
-            { label: t("Apps", "应用"), to: "/apps", icon: <AppsRegular /> },
-            { label: t("Teams", "团队"), to: "/teams", icon: <PeopleTeamRegular /> },
-          ],
-        },
-        {
-          label: t("Account", "账户"),
-          items: [{ label: t("Settings", "设置"), to: "/settings", icon: <SettingsRegular /> }],
-        },
-      ]}
-    />
-  );
+type Story = StoryObj<typeof SideNav>;
+
+export const Default: Story = {
+  render: function Default(args) {
+    const t = useText();
+    const styles = useStyles();
+    return (
+      <SideNav
+        {...args}
+        label={args.label ?? t("Main", "主导航")}
+        className={styles.column}
+        groups={[
+          {
+            items: [
+              { label: t("Overview", "概览"), to: "/", icon: <HomeRegular />, end: true },
+              { label: t("Apps", "应用"), to: "/apps", icon: <AppsRegular /> },
+              { label: t("Teams", "团队"), to: "/teams", icon: <PeopleTeamRegular /> },
+            ],
+          },
+          {
+            label: t("Account", "账户"),
+            items: [{ label: t("Settings", "设置"), to: "/settings", icon: <SettingsRegular /> }],
+          },
+        ]}
+      />
+    );
+  },
 };
 
 export const Nested = () => {
@@ -173,6 +178,12 @@ MutedItem.parameters = {
 const meta = {
   title: "Navigation/SideNav",
   component: SideNav,
+  argTypes: {
+    label: { control: "text" },
+    groups: { control: false },
+    onNavigate: { control: false },
+    className: { control: false },
+  },
   parameters: { docs: { description: { component: descriptionMd } } },
-} satisfies Meta;
+} satisfies Meta<typeof SideNav>;
 export default meta;

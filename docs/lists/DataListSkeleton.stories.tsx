@@ -1,16 +1,21 @@
-import type { Meta } from "@storybook/react-vite";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { DataListSkeleton, type DataListColumn } from "@siiway/ui-react";
 import { useText } from "../helpers";
 import descriptionMd from "./DataListSkeletonDescription.md?raw";
 
-export const Default = () => {
-  const t = useText();
-  const columns: DataListColumn[] = [
-    { label: t("Name", "名称"), width: "minmax(0, 2fr)" },
-    { label: t("Owner", "所有者"), width: "minmax(0, 1fr)", secondary: true },
-    { label: t("Members", "成员"), width: "96px", end: true },
-  ];
-  return <DataListSkeleton columns={columns} linked rows={3} />;
+type Story = StoryObj<typeof DataListSkeleton>;
+
+export const Default: Story = {
+  args: { linked: true, rows: 3 },
+  render: function Default(args) {
+    const t = useText();
+    const columns: DataListColumn[] = [
+      { label: t("Name", "名称"), width: "minmax(0, 2fr)" },
+      { label: t("Owner", "所有者"), width: "minmax(0, 1fr)", secondary: true },
+      { label: t("Members", "成员"), width: "96px", end: true },
+    ];
+    return <DataListSkeleton {...args} columns={columns} />;
+  },
 };
 
 export const Avatars = () => {
@@ -34,6 +39,9 @@ Avatars.parameters = {
 const meta = {
   title: "Lists and data/DataListSkeleton",
   component: DataListSkeleton,
+  argTypes: {
+    columns: { control: false },
+  },
   parameters: { docs: { description: { component: descriptionMd } } },
-} satisfies Meta;
+} satisfies Meta<typeof DataListSkeleton>;
 export default meta;

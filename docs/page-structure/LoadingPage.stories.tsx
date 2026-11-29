@@ -1,9 +1,15 @@
-import type { Meta } from "@storybook/react-vite";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { LoadingPage } from "@siiway/ui-react";
 import { useText } from "../helpers";
 import descriptionMd from "./LoadingPageDescription.md?raw";
 
-export const Default = () => <LoadingPage />;
+type Story = StoryObj<typeof LoadingPage>;
+
+export const Default: Story = {
+  render: function Default(args) {
+    return <LoadingPage {...args} />;
+  },
+};
 
 export const WithLabel = () => {
   const t = useText();
@@ -21,7 +27,10 @@ WithLabel.parameters = {
 const meta = {
   title: "Page structure/LoadingPage",
   component: LoadingPage,
+  argTypes: {
+    label: { control: "text" },
+  },
   // A whole page: see fullPage in .storybook/preview.tsx.
   parameters: { fullPage: true, docs: { description: { component: descriptionMd } } },
-} satisfies Meta;
+} satisfies Meta<typeof LoadingPage>;
 export default meta;

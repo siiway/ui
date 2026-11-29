@@ -1,4 +1,4 @@
-import type { Meta } from "@storybook/react-vite";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import {
   Table,
   TableBody,
@@ -17,8 +17,13 @@ import {
 import { useText } from "../helpers";
 import descriptionMd from "./SkeletonsDescription.md?raw";
 
-export const Default = () => {
-  return <SkeletonSettingsPage cards={[2, 1]} />;
+type Story = StoryObj<typeof SkeletonSettingsPage>;
+
+export const Default: Story = {
+  args: { cards: [2, 1] },
+  render: function Default(args) {
+    return <SkeletonSettingsPage {...args} />;
+  },
 };
 
 export const Form = () => {
@@ -90,5 +95,5 @@ const meta = {
     SkeletonTableBodyRows,
   },
   parameters: { docs: { description: { component: descriptionMd } } },
-} satisfies Meta;
+} satisfies Meta<typeof SkeletonSettingsPage>;
 export default meta;

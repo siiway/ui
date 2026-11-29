@@ -24,6 +24,7 @@ interface StoryModule {
   default: {
     title: string;
     component?: unknown;
+    args?: Record<string, unknown>;
     tags?: string[];
     parameters?: { docs?: { hideArgsTable?: boolean; description?: { component?: string } } };
   };
@@ -35,11 +36,29 @@ const storyFiles = [...new Bun.Glob("**/*.stories.tsx").scanSync(DOCS)].sort();
 const modules = await Promise.all(
   storyFiles.map(async (file) => [file, (await import(join(DOCS, file))) as StoryModule] as const),
 );
+// A story that renders from args: `{ args, render }`, the page's first.
+interface ArgsStory {
+  name?: string;
+  args?: Record<string, unknown>;
+  render: (args: Record<string, unknown>, context: unknown) => ReactNode;
+}
+
+const isArgsStory = (story: unknown): story is ArgsStory =>
+  typeof story === "object" && story !== null && typeof (story as ArgsStory).render === "function";
+
 const stories = modules.flatMap(([, mod]) =>
   Object.entries(mod)
-    .filter(([name, story]) => name !== "default" && typeof story === "function")
+    .filter(
+      ([name, story]) => name !== "default" && (typeof story === "function" || isArgsStory(story)),
+    )
     .map(([name, story]) => {
-      // A story is its example function, as Fluent writes them.
+      if (isArgsStory(story)) {
+        // Rendered with its args, the meta's then its own, as Storybook does.
+        const args = { ...mod.default.args, ...story.args };
+        const Story = () => story.render(args, {});
+        return [`${mod.default.title} ${story.name ?? name}`, Story as ComponentType] as const;
+      }
+      // Otherwise its example function, as Fluent writes them.
       const Story = story as ComponentType & { storyName?: string };
       return [`${mod.default.title} ${Story.storyName ?? name}`, Story] as const;
     }),

@@ -189,3 +189,27 @@ html[data-scheme="dark"] #storybook-docs .sbdocs-preview-actions button {
   height: 560px !important;
   transform: translateZ(0);
 }
+
+/* The Controls column, which Fluent's styles hide: their props tables have no
+   controls, ours change the page's first example. */
+#storybook-docs .docblock-argstable-body > tr > td:nth-child(4),
+#storybook-docs .docblock-argstable-head > tr > th:nth-child(4) {
+  display: table-cell;
+}
+
+/* With the Control column, Fluent's 100% description leaves it a word wide:
+   the control gets a share, the description the rest. Tables without it keep
+   Fluent's widths. */
+#storybook-docs
+  .docblock-argstable:has(.docblock-argstable-head th:nth-child(4))
+  tr
+  > :nth-child(2) {
+  width: auto;
+}
+#storybook-docs
+  .docblock-argstable:has(.docblock-argstable-head th:nth-child(4))
+  tr
+  > :nth-child(4) {
+  width: 30%;
+  min-width: 220px;
+}

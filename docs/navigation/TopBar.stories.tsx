@@ -1,4 +1,4 @@
-import type { Meta } from "@storybook/react-vite";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { makeStyles } from "@fluentui/react-components";
 import { SearchButton, ThemeMenu, TopBar, type ThemeMode } from "@siiway/ui-react";
 import { useState } from "react";
@@ -9,23 +9,31 @@ import descriptionMd from "./TopBarDescription.md?raw";
 // brand room.
 const useStyles = makeStyles({ search: { width: "160px" } });
 
-export const Default = () => {
-  const t = useText();
-  const styles = useStyles();
-  const [mode, setMode] = useState<ThemeMode>("system");
-  return (
-    <TopBar
-      brand={{ label: "SiiWay", to: "/", logo: "https://icons.siiway.org/siiway/icon.svg" }}
-      links={[
-        { label: t("Guide", "指南"), to: "/guide", active: true },
-        { label: t("Reference", "参考"), to: "/reference" },
-      ]}
-      onMenu={() => {}}
-    >
-      <SearchButton onClick={() => {}} className={styles.search} />
-      <ThemeMenu value={mode} onChange={setMode} />
-    </TopBar>
-  );
+type Story = StoryObj<typeof TopBar>;
+
+export const Default: Story = {
+  // The brand's name is the same in both languages.
+  args: { brand: { label: "SiiWay", to: "/", logo: "https://icons.siiway.org/siiway/icon.svg" } },
+  render: function Default(args) {
+    const t = useText();
+    const styles = useStyles();
+    const [mode, setMode] = useState<ThemeMode>("system");
+    return (
+      <TopBar
+        {...args}
+        links={
+          args.links ?? [
+            { label: t("Guide", "指南"), to: "/guide", active: true },
+            { label: t("Reference", "参考"), to: "/reference" },
+          ]
+        }
+        onMenu={() => {}}
+      >
+        <SearchButton onClick={() => {}} className={styles.search} />
+        <ThemeMenu value={mode} onChange={setMode} />
+      </TopBar>
+    );
+  },
 };
 
 export const Crumb = () => {
@@ -77,6 +85,13 @@ Menu.parameters = {
 const meta = {
   title: "Navigation/TopBar",
   component: TopBar,
+  argTypes: {
+    menuLabel: { control: "text" },
+    linksLabel: { control: "text" },
+    onMenu: { control: false },
+    children: { control: false },
+    className: { control: false },
+  },
   parameters: { docs: { description: { component: descriptionMd } } },
-} satisfies Meta;
+} satisfies Meta<typeof TopBar>;
 export default meta;

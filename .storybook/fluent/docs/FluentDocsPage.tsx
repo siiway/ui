@@ -5,11 +5,13 @@
 // Fluent has a switch for the direction; the menus wrap on a narrow page;
 // props tables for subcomponents too; the divider's colour follows the scheme; the slots note links to
 // Fluent's own page on slots; no "Stories" heading over the examples, which
-// the contents list names.
+// the contents list names; the props table is Controls for the first example
+// when it takes args, so the table changes it.
 import * as React from 'react';
 import {
   DocsContext,
   ArgTypes,
+  Controls,
   Title,
   Subtitle,
   Description,
@@ -254,6 +256,12 @@ const AdditionalApiDocs: React.FC<{ children: React.ReactElement | React.ReactEl
     </div>
   );
 };
+// A story that renders from its args (`render(args)`, not `() => …`), so its
+// table can be Controls. Text args may start unset: the story then shows its
+// sample text in the toolbar's language.
+const takesArgs = (story: PrimaryStory) =>
+  story.originalStoryFn.length > 0 && !story.parameters?.controls?.disable;
+
 const RenderArgsTable = ({
   story,
   hideArgsTable,
@@ -274,7 +282,7 @@ const RenderArgsTable = ({
   return hideArgsTable ? null : (
     <>
       <div className={styles.additionalInfoWrapper}>
-        <ArgTypes of={component} />
+        {takesArgs(story) ? <Controls of={story.moduleExport} /> : <ArgTypes of={component} />}
         {Object.entries(story.subcomponents ?? {}).map(([name, subcomponent]) => (
           <React.Fragment key={name}>
             <HeaderMdx as="h3" id={nameToHash(name)}>

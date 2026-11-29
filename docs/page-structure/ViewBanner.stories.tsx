@@ -1,17 +1,22 @@
-import type { Meta } from "@storybook/react-vite";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Button } from "@fluentui/react-components";
 import { ViewBanner } from "@siiway/ui-react";
 import { useState } from "react";
 import { useText } from "../helpers";
 import descriptionMd from "./ViewBannerDescription.md?raw";
 
-export const Default = () => {
-  const t = useText();
-  return (
-    <ViewBanner intent="info">
-      {t("This team is read-only while it moves.", "团队迁移期间只读。")}
-    </ViewBanner>
-  );
+type Story = StoryObj<typeof ViewBanner>;
+
+export const Default: Story = {
+  args: { intent: "info" },
+  render: function Default(args) {
+    const t = useText();
+    return (
+      <ViewBanner {...args}>
+        {args.children ?? t("This team is read-only while it moves.", "团队迁移期间只读。")}
+      </ViewBanner>
+    );
+  },
 };
 
 export const ActionAndDismiss = () => {
@@ -43,6 +48,11 @@ ActionAndDismiss.parameters = {
 const meta = {
   title: "Page structure/ViewBanner",
   component: ViewBanner,
+  argTypes: {
+    children: { control: "text" },
+    action: { control: false },
+    onDismiss: { control: false },
+  },
   parameters: { docs: { description: { component: descriptionMd } } },
-} satisfies Meta;
+} satisfies Meta<typeof ViewBanner>;
 export default meta;

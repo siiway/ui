@@ -1,29 +1,37 @@
-import type { Meta } from "@storybook/react-vite";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Button, Field, Input } from "@fluentui/react-components";
 import { FormPage } from "@siiway/ui-react";
 import { useText } from "../helpers";
 import descriptionMd from "./FormPageDescription.md?raw";
 
-export const Default = () => {
-  const t = useText();
-  return (
-    <FormPage
-      backTo="/apps"
-      backLabel={t("Apps", "应用")}
-      title={t("New app", "新建应用")}
-      subtitle={t("Register an app that signs people in here.", "注册一个在本站登录用户的应用。")}
-      actions={
-        <Button appearance="primary" type="submit">
-          {t("Create", "创建")}
-        </Button>
-      }
-      onSubmit={() => {}}
-    >
-      <Field label={t("Name", "名称")} required>
-        <Input />
-      </Field>
-    </FormPage>
-  );
+type Story = StoryObj<typeof FormPage>;
+
+export const Default: Story = {
+  args: { backTo: "/apps" },
+  render: function Default(args) {
+    const t = useText();
+    return (
+      <FormPage
+        {...args}
+        backLabel={args.backLabel ?? t("Apps", "应用")}
+        title={args.title ?? t("New app", "新建应用")}
+        subtitle={
+          args.subtitle ??
+          t("Register an app that signs people in here.", "注册一个在本站登录用户的应用。")
+        }
+        actions={
+          <Button appearance="primary" type="submit">
+            {t("Create", "创建")}
+          </Button>
+        }
+        onSubmit={() => {}}
+      >
+        <Field label={t("Name", "名称")} required>
+          <Input />
+        </Field>
+      </FormPage>
+    );
+  },
 };
 
 export const Result = () => {
@@ -48,6 +56,15 @@ Result.parameters = {
 const meta = {
   title: "Page structure/FormPage",
   component: FormPage,
+  argTypes: {
+    backTo: { control: "text" },
+    backLabel: { control: "text" },
+    title: { control: "text" },
+    subtitle: { control: "text" },
+    actions: { control: false },
+    onSubmit: { control: false },
+    children: { control: false },
+  },
   parameters: { docs: { description: { component: descriptionMd } } },
-} satisfies Meta;
+} satisfies Meta<typeof FormPage>;
 export default meta;

@@ -1,20 +1,25 @@
-import type { Meta } from "@storybook/react-vite";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { CheckboxField } from "@siiway/ui-react";
 import { useState } from "react";
 import { useText } from "../helpers";
 import descriptionMd from "./CheckboxFieldDescription.md?raw";
 
-export const Default = () => {
-  const t = useText();
-  const [notify, setNotify] = useState(true);
-  return (
-    <CheckboxField
-      label={t("Email me about sign-ins", "登录时发邮件通知我")}
-      hint={t("From new devices only.", "仅限新设备。")}
-      checked={notify}
-      onChange={setNotify}
-    />
-  );
+type Story = StoryObj<typeof CheckboxField>;
+
+export const Default: Story = {
+  render: function Default(args) {
+    const t = useText();
+    const [notify, setNotify] = useState(true);
+    return (
+      <CheckboxField
+        {...args}
+        label={args.label ?? t("Email me about sign-ins", "登录时发邮件通知我")}
+        hint={args.hint ?? t("From new devices only.", "仅限新设备。")}
+        checked={notify}
+        onChange={setNotify}
+      />
+    );
+  },
 };
 
 export const Disabled = () => {
@@ -41,6 +46,12 @@ Disabled.parameters = {
 const meta = {
   title: "Inputs/CheckboxField",
   component: CheckboxField,
+  argTypes: {
+    label: { control: "text" },
+    hint: { control: "text" },
+    checked: { control: false },
+    onChange: { control: false },
+  },
   parameters: { docs: { description: { component: descriptionMd } } },
-} satisfies Meta;
+} satisfies Meta<typeof CheckboxField>;
 export default meta;

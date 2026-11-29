@@ -1,8 +1,10 @@
-import type { Meta } from "@storybook/react-vite";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Button } from "@fluentui/react-components";
 import { GetStartedPanel } from "@siiway/ui-react";
 import { useText } from "../helpers";
 import descriptionMd from "./GetStartedPanelDescription.md?raw";
+
+type Story = StoryObj<typeof GetStartedPanel>;
 
 function Art() {
   return (
@@ -14,19 +16,25 @@ function Art() {
   );
 }
 
-export const Default = () => {
-  const t = useText();
-  return (
-    <GetStartedPanel
-      art={<Art />}
-      title={t("Sign people in to your app", "让用户登录你的应用")}
-      description={t(
-        "Register an app, then point its OAuth client at this site.",
-        "注册一个应用，再把它的 OAuth 客户端指向本站。",
-      )}
-      action={<Button appearance="primary">{t("New app", "新建应用")}</Button>}
-    />
-  );
+export const Default: Story = {
+  render: function Default(args) {
+    const t = useText();
+    return (
+      <GetStartedPanel
+        {...args}
+        art={<Art />}
+        title={args.title ?? t("Sign people in to your app", "让用户登录你的应用")}
+        description={
+          args.description ??
+          t(
+            "Register an app, then point its OAuth client at this site.",
+            "注册一个应用，再把它的 OAuth 客户端指向本站。",
+          )
+        }
+        action={<Button appearance="primary">{t("New app", "新建应用")}</Button>}
+      />
+    );
+  },
 };
 
 export const Steps = () => {
@@ -56,6 +64,12 @@ Steps.parameters = {
 const meta = {
   title: "Page structure/GetStartedPanel",
   component: GetStartedPanel,
+  argTypes: {
+    title: { control: "text" },
+    description: { control: "text" },
+    art: { control: false },
+    action: { control: false },
+  },
   parameters: { docs: { description: { component: descriptionMd } } },
-} satisfies Meta;
+} satisfies Meta<typeof GetStartedPanel>;
 export default meta;
