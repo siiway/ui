@@ -10,7 +10,8 @@ as the browser will.
 - The page goes in `children`, in the scrolling `main` landmark.
 
 The drawer is a modal dialog while open: focus moves into it, Tab stays in
-it, and the page behind is inert. Escape, the backdrop, a link in it,
-`AppShellClose` or the window growing past the width close it, through
-`onOpenChange`, and focus returns where it was, or to the page when that has
-gone from view. Closed, it is inert from the moment it starts to slide out.
+it, and the page behind is inert. Escape (when not handled by a popover or menu
+inside it), the backdrop, a link in it, `AppShellClose` or the window growing
+past the width close it, through `onOpenChange`, and focus returns where it was,
+or to the page when that has gone from view. Closed, it is inert from the moment
+it starts to slide out.
