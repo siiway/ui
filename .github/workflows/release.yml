@@ -41,7 +41,8 @@ jobs:
           bun run changeset status --output="$RUNNER_TEMP/changeset-status.json"
           bun -e '
             import { appendFileSync } from "node:fs";
-            const { releases = [] } = await Bun.file(`${process.env.RUNNER_TEMP}/changeset-status.json`).json();
+            const file = Bun.file(`${process.env.RUNNER_TEMP}/changeset-status.json`);
+            const { releases = [] } = (await file.exists()) ? await file.json() : {};
             const version = releases.find((r) => r.type !== "none")?.newVersion;
             const title = version ? `chore: release ${version}` : "chore: release";
             appendFileSync(process.env.GITHUB_OUTPUT, `title=${title}\n`);
