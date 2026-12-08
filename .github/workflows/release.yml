@@ -1,6 +1,6 @@
 name: Release
 
-# While there are changesets, keeps a "chore: release" PR open; merging it
+# While there are changesets, keeps a "chore: release <version>" PR open; merging it
 # publishes the new versions to npm, creates the GitHub release and deploys
 # the docs for it (storybook.yml). The publish job runs none of the
 # repository's code.
@@ -35,13 +35,24 @@ jobs:
           bun-version: 1.4.4
       - name: Install dependencies
         run: bun install --frozen-lockfile
+      - name: Find the next release title
+        id: next
+        run: |
+          bun run changeset status --output="$RUNNER_TEMP/changeset-status.json"
+          bun -e '
+            import { appendFileSync } from "node:fs";
+            const { releases = [] } = await Bun.file(`${process.env.RUNNER_TEMP}/changeset-status.json`).json();
+            const version = releases.find((r) => r.type !== "none")?.newVersion;
+            const title = version ? `chore: release ${version}` : "chore: release";
+            appendFileSync(process.env.GITHUB_OUTPUT, `title=${title}\n`);
+          '
       - name: Open or update the release PR
         id: changesets
         uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
         with:
           version-script: bun run version
-          commit-message: "chore: release"
-          pr-title: "chore: release"
+          commit-message: ${{ steps.next.outputs.title }}
+          pr-title: ${{ steps.next.outputs.title }}
 
   build:
     needs: version
