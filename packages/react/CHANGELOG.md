@@ -1,5 +1,13 @@
 # @siiway/ui-react
 
+## 0.2.1
+
+### Patch Changes
+
+- 89ecfe8: Pressing Escape in a popover or menu opened inside `AppShell`'s drawer now closes only that overlay instead of also closing the drawer, and keys already handled by nested controls are left alone.
+- Updated dependencies [89ecfe8]
+  - @siiway/ui-core@0.2.1
+
 ## 0.2.0
 
 ### Minor Changes
