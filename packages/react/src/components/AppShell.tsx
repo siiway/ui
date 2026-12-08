@@ -229,7 +229,7 @@ export function AppShell({
   }, [open, query, onOpenChange]);
 
   const onKeyDown = (event: KeyboardEvent) => {
-    if (!modal) return;
+    if (!modal || event.defaultPrevented) return;
     if (event.key === "Escape") {
       event.stopPropagation();
       onOpenChange(false);
