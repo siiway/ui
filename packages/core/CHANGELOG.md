@@ -1,5 +1,11 @@
 # @siiway/ui-core
 
+## 0.2.1
+
+### Patch Changes
+
+- 89ecfe8: `schemeBootScript` falls back to light instead of throwing in environments without `matchMedia`.
+
 ## 0.2.0
 
 ### Minor Changes
