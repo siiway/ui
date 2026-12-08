@@ -28,7 +28,7 @@ test("isThemeMode accepts the three modes only", () => {
 // the page's theme-color metas, whether it's a secure context.
 function boot(
   stored: string | null | "throws",
-  osDark: boolean,
+  osDark: boolean | "missing",
   options?: SchemeBootOptions,
   themeColors: string[] = [],
   isSecureContext = false,
@@ -50,9 +50,12 @@ function boot(
       return key === (options?.storageKey ?? THEME_STORAGE_KEY) ? stored : null;
     },
   };
-  const matchMedia = (query: string) => ({
-    matches: osDark && query === "(prefers-color-scheme: dark)",
-  });
+  const matchMedia =
+    osDark === "missing"
+      ? undefined
+      : (query: string) => ({
+          matches: osDark && query === "(prefers-color-scheme: dark)",
+        });
   const document = {
     cookie: undefined as string | undefined,
     documentElement: {
@@ -110,6 +113,11 @@ describe("schemeBootScript", () => {
       expect(boot(stored, true).scheme).toBe("dark");
       expect(boot(stored, false).scheme).toBe("light");
     }
+  });
+
+  test("falls back to light when matchMedia is unavailable", () => {
+    expect(boot("system", "missing").scheme).toBe("light");
+    expect(boot("dark", "missing").scheme).toBe("dark");
   });
 
   test("takes its key and default from the options", () => {

@@ -38,7 +38,7 @@ export function schemeBootScript({
     "var m;",
     `try{m=localStorage.getItem(${literal(storageKey)})}catch(e){}`,
     `if(m!=="system"&&m!=="light"&&m!=="dark")m=${literal(defaultMode)};`,
-    'var s=m!=="system"?m:matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";',
+    'var s=m!=="system"?m:typeof matchMedia==="function"&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";',
     "var r=document.documentElement;",
     `var c=s==="dark"?${literal(CANVAS.dark)}:${literal(CANVAS.light)};`,
     'r.setAttribute("data-scheme",s);',
