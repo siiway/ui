@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Badge, Button } from "@fluentui/react-components";
+import { Badge, Button, SearchBox } from "@fluentui/react-components";
 import { PeopleTeamRegular } from "@fluentui/react-icons";
 import {
   DataList,
@@ -16,26 +16,60 @@ import descriptionMd from "./DataListDescription.md?raw";
 
 type Story = StoryObj<typeof DataList>;
 
-const TEAMS = [
-  { id: "platform", name: "Platform", owner: "Ada", members: 12, owned: true },
-  { id: "design", name: "Design", owner: "Grace", members: 4, owned: false },
-  { id: "docs", name: "Docs", owner: "Linus", members: 7, owned: false },
-];
+const OWNERS = ["Ada", "Grace", "Linus", "Margaret", "Ken", "Barbara"];
+const NAMES = ["Platform", "Design", "Docs", "Infra", "Data", "Web"];
+
+interface Team {
+  id: string;
+  name: string;
+  owner: string;
+  members: number;
+  owned: boolean;
+}
+
+/** More than one page holds, so the pagination below has somewhere to go. */
+const TEAMS: Team[] = Array.from({ length: 87 }, (_, i) => {
+  const name = NAMES[i % NAMES.length];
+  return {
+    id: `${name?.toLowerCase()}${i + 1}`,
+    name: `${name} ${i + 1}`,
+    owner: OWNERS[i % OWNERS.length] ?? "",
+    members: 2 + ((i * 7) % 30),
+    owned: i === 0,
+  };
+});
 
 export const Default: Story = {
   args: { linked: true },
   render: function Default(args) {
     const t = useText();
+    const [query, setQuery] = useState("");
     const [page, setPage] = useState(1);
+    const [size, setSize] = useState(25);
     const columns: DataListColumn[] = [
       { label: t("Name", "名称"), width: "minmax(0, 2fr)" },
       { label: t("Owner", "所有者"), width: "minmax(0, 1fr)", secondary: true },
       { label: t("Members", "成员"), width: "96px", end: true },
     ];
+    const found = TEAMS.filter((team) =>
+      team.name.toLowerCase().includes(query.trim().toLowerCase()),
+    );
+    const pageCount = Math.max(1, Math.ceil(found.length / size));
+    const current = Math.min(page, pageCount);
+    const shown = found.slice((current - 1) * size, current * size);
     return (
       <>
+        <SearchBox
+          value={query}
+          onChange={(_, d) => {
+            setQuery(d.value);
+            setPage(1);
+          }}
+          placeholder={t("Search teams", "搜索团队")}
+          aria-label={t("Search teams", "搜索团队")}
+        />
         <DataList {...args} columns={columns}>
-          {TEAMS.map((team) => (
+          {shown.map((team) => (
             <DataListRow
               key={team.id}
               to={`/teams/${team.id}`}
@@ -53,7 +87,13 @@ export const Default: Story = {
             />
           ))}
         </DataList>
-        <Pagination page={page} total={87} pageSize={20} onChange={setPage} />
+        <Pagination
+          page={current}
+          total={found.length}
+          pageSize={size}
+          onChange={setPage}
+          onPageSizeChange={setSize}
+        />
       </>
     );
   },

@@ -13,7 +13,9 @@ type Story = StoryObj<typeof TopBar>;
 
 export const Default: Story = {
   // The brand's name is the same in both languages.
-  args: { brand: { label: "SiiWay", to: "/", logo: "https://icons.siiway.org/siiway/icon.svg" } },
+  args: {
+    brand: { label: "SiiWay", to: "/", logo: "https://icons.siiway.org/brand/siiway/icon.svg" },
+  },
   render: function Default(args) {
     const t = useText();
     const styles = useStyles();
@@ -39,7 +41,7 @@ export const Default: Story = {
 export const Crumb = () => {
   return (
     <TopBar
-      brand={{ label: "SiiWay", to: "/", logo: "https://icons.siiway.org/siiway/icon.svg" }}
+      brand={{ label: "SiiWay", to: "/", logo: "https://icons.siiway.org/brand/siiway/icon.svg" }}
       crumb={{ label: "Glint", to: "/glint", logo: "https://icons.siiway.org/glint/icon.svg" }}
     />
   );
@@ -58,7 +60,7 @@ export const Menu = () => {
   const t = useText();
   return (
     <TopBar
-      brand={{ label: "SiiWay", to: "/", logo: "https://icons.siiway.org/siiway/icon.svg" }}
+      brand={{ label: "SiiWay", to: "/", logo: "https://icons.siiway.org/brand/siiway/icon.svg" }}
       links={[
         { label: t("Guide", "指南"), to: "/guide" },
         {

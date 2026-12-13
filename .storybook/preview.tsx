@@ -95,7 +95,7 @@ const withUiProvider: Decorator = (Story, { id, globals, viewMode, parameters })
           <div
             className={parameters.fullPage ? "sw-full-page" : undefined}
             style={{
-              padding: "48px 24px",
+              padding: "clamp(16px, 6vw, 48px) clamp(8px, 3vw, 24px)",
               backgroundColor: docs ? tokens.colorNeutralBackground2 : undefined,
               minHeight: docs ? undefined : "100vh",
               boxSizing: "border-box",

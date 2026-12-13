@@ -37,17 +37,19 @@ describe("pickStrings", () => {
 });
 
 test("no locale has an empty string", () => {
+  function check(key: string, value: unknown) {
+    if (value && typeof value === "object") {
+      const entries = Object.entries(value);
+      expect(entries.length, key).toBeGreaterThan(0);
+      for (const [child, text] of entries) check(`${key}.${child}`, text);
+      return;
+    }
+    const text = typeof value === "function" ? value(1, 1, 1, 1, 1) : value;
+    expect(typeof text === "string" && text.trim() !== "", key).toBe(true);
+  }
   for (const strings of Object.values(UI_STRINGS)) {
     for (const [key, value] of Object.entries(strings) as [keyof UiStrings, unknown][]) {
-      if (key === "durationUnits") {
-        for (const words of Object.values(strings.durationUnits)) {
-          expect(words.length > 0 && words.every((word) => word.trim() !== ""), key).toBe(true);
-        }
-        continue;
-      }
-      const text =
-        typeof value === "function" ? (value as (...a: number[]) => string)(1, 1) : value;
-      expect(typeof text === "string" && text.trim() !== "", key).toBe(true);
+      check(key, value);
     }
   }
 });

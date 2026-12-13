@@ -44,7 +44,7 @@ export const BrandAndHint = () => {
   const styles = useStyles();
   return (
     <StatusPage
-      brand={{ name: "SiiWay", iconUrl: "https://icons.siiway.org/siiway/icon.svg" }}
+      brand={{ name: "SiiWay", iconUrl: "https://icons.siiway.org/brand/siiway/icon.svg" }}
       mark={<Text className={styles.code}>404</Text>}
       title={t("Page not found", "找不到页面")}
       description={t(

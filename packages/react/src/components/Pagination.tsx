@@ -1,11 +1,20 @@
-// Shared pagination bar: the item count, previous / next and jump-to-page
-// with the current and total page count. Hidden while every row fits on the
-// first page.
+// Shared pagination bar: the item count, the rows per page, first / previous /
+// next / last as chevrons, the current and total page count, and jump-to-page.
+// Hidden while every row fits on the first page.
 
 import { Button, Input, Text, makeStyles, tokens } from "@fluentui/react-components";
+import {
+  ArrowEnterLeftRegular,
+  ChevronDoubleLeft16Regular,
+  ChevronDoubleRight16Regular,
+  ChevronLeft16Regular,
+  ChevronRight16Regular,
+} from "@fluentui/react-icons";
 import { useState } from "react";
 import { useUiStrings } from "../provider/context.js";
 import { SettingsFooter } from "./Settings.js";
+import { Select } from "./Select.js";
+import { usePageClamp } from "../hooks/usePageClamp.js";
 
 const useStyles = makeStyles({
   pager: {
@@ -18,10 +27,12 @@ const useStyles = makeStyles({
     // where it ends up far from a short list.
     paddingTop: "12px",
   },
-  pageCount: {
+  label: {
     color: tokens.colorNeutralForeground3,
     whiteSpace: "nowrap",
   },
+  // Back to the height Fluent gives the small Input beside it.
+  sizeSelect: { minHeight: "24px", height: "24px" },
   jump: { width: "64px" },
 });
 
@@ -32,6 +43,10 @@ interface PaginationProps {
   total: number;
   /** Rows per page. */
   pageSize: number;
+  /** Enables range information, first / last and page size selection. */
+  onPageSizeChange?: (size: number) => void;
+  /** Page sizes offered alongside the current size. */
+  pageSizes?: number[];
   /** Called with the page to show. */
   onChange: (page: number) => void;
   /** Disables Previous and Next while a fetch is in flight. */
@@ -40,17 +55,30 @@ interface PaginationProps {
   footer?: boolean;
 }
 
-/** Previous and next, the page as "2 / 5", the total, and a box to jump to a
- *  page. Hidden while every row fits on the first page. */
-export function Pagination({ page, total, pageSize, onChange, disabled, footer }: PaginationProps) {
+/** First / previous / next / last as chevron buttons (labelled for screen
+ *  readers), the page as "2 / 5", the range and total, the rows per page, and
+ *  a box to jump to a page. Hidden while every row fits on the first page. */
+export function Pagination({
+  page: requested,
+  total,
+  pageSize,
+  onChange,
+  disabled,
+  footer,
+  onPageSizeChange,
+  pageSizes = [10, 25, 50, 100],
+}: PaginationProps) {
   const styles = useStyles();
   const strings = useUiStrings();
   const [jump, setJump] = useState("");
-  const pageCount = Math.max(1, Math.ceil(total / pageSize));
+  const size = Math.max(1, pageSize);
+  const pageCount = Math.max(1, Math.ceil(total / size));
+  const page = onPageSizeChange ? Math.min(pageCount, Math.max(1, requested)) : requested;
+  usePageClamp(requested, onPageSizeChange && !disabled ? total : undefined, size, onChange);
 
   const goToPage = () => {
-    const n = Number.parseInt(jump, 10);
-    if (!Number.isNaN(n)) {
+    const n = Number(jump);
+    if (!disabled && jump && Number.isInteger(n)) {
       onChange(Math.min(pageCount, Math.max(1, n)));
       setJump("");
     }
@@ -58,22 +86,69 @@ export function Pagination({ page, total, pageSize, onChange, disabled, footer }
 
   // A list that shrank under a later page (e.g. after deleting its last row)
   // keeps the controls, so Previous still leads back to the rows.
-  if (pageCount <= 1 && page <= 1) return null;
+  if (!onPageSizeChange && pageCount <= 1 && page <= 1) return null;
 
   const bar = (
     <div className={styles.pager}>
-      <Text size={200} className={styles.pageCount}>
-        {strings.totalItems(total)}
+      <Text size={200} className={styles.label}>
+        {onPageSizeChange
+          ? strings.pageRange(
+              total ? (page - 1) * size + 1 : 0,
+              Math.min(total, page * size),
+              total,
+              page,
+              pageCount,
+            )
+          : strings.totalItems(total)}
       </Text>
+      {onPageSizeChange && (
+        <>
+          <Text size={200} className={styles.label}>
+            {strings.perPage}
+          </Text>
+          <Select
+            aria-label={strings.perPage}
+            className={styles.sizeSelect}
+            style={{ width: "auto" }}
+            size="small"
+            disabled={disabled}
+            value={String(size)}
+            onChange={(_, d) => {
+              setJump("");
+              onPageSizeChange(Number(d.value));
+              onChange(1);
+            }}
+          >
+            {Array.from(new Set([...pageSizes, size]))
+              .filter((n) => Number.isInteger(n) && n > 0)
+              .sort((a, b) => a - b)
+              .map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
+          </Select>
+          <Button
+            size="small"
+            appearance="subtle"
+            disabled={disabled || page <= 1}
+            onClick={() => onChange(1)}
+            aria-label={strings.firstPage}
+            title={strings.firstPage}
+            icon={<ChevronDoubleLeft16Regular />}
+          />
+        </>
+      )}
       <Button
         size="small"
         appearance="subtle"
         disabled={disabled || page <= 1}
         onClick={() => onChange(page - 1)}
-      >
-        {strings.previous}
-      </Button>
-      <Text size={200} className={styles.pageCount}>
+        aria-label={strings.previous}
+        title={strings.previous}
+        icon={<ChevronLeft16Regular />}
+      />
+      <Text size={200} className={styles.label}>
         {strings.pageOf(page, pageCount)}
       </Text>
       <Button
@@ -81,10 +156,23 @@ export function Pagination({ page, total, pageSize, onChange, disabled, footer }
         appearance="subtle"
         disabled={disabled || page >= pageCount}
         onClick={() => onChange(page + 1)}
-      >
-        {strings.next}
-      </Button>
+        aria-label={strings.next}
+        title={strings.next}
+        icon={<ChevronRight16Regular />}
+      />
+      {onPageSizeChange && (
+        <Button
+          size="small"
+          appearance="subtle"
+          disabled={disabled || page >= pageCount}
+          onClick={() => onChange(pageCount)}
+          aria-label={strings.lastPage}
+          title={strings.lastPage}
+          icon={<ChevronDoubleRight16Regular />}
+        />
+      )}
       <Input
+        disabled={disabled}
         className={styles.jump}
         size="small"
         type="number"
@@ -92,13 +180,25 @@ export function Pagination({ page, total, pageSize, onChange, disabled, footer }
         max={pageCount}
         value={jump}
         onChange={(_, d) => setJump(d.value)}
-        onKeyDown={(e) => e.key === "Enter" && goToPage()}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+            e.preventDefault();
+            goToPage();
+          }
+        }}
         placeholder={strings.pageNumber}
         aria-label={strings.goToPage}
       />
-      <Button size="small" appearance="subtle" onClick={goToPage}>
-        {strings.go}
-      </Button>
+      <Button
+        type="button"
+        disabled={disabled}
+        size="small"
+        appearance="subtle"
+        onClick={goToPage}
+        icon={<ArrowEnterLeftRegular />}
+        aria-label={strings.go}
+        title={strings.go}
+      />
     </div>
   );
   return footer ? <SettingsFooter>{bar}</SettingsFooter> : bar;
