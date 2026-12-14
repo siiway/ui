@@ -33,5 +33,9 @@ updates:
       include: scope
     labels: ["dependencies"]
     groups:
+      # Storybook packages must move together across major versions too.
+      storybook:
+        patterns: ["storybook", "@storybook/*"]
       dev:
+        exclude-patterns: ["storybook", "@storybook/*"]
         update-types: [minor, patch]
