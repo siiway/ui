@@ -57,6 +57,7 @@ test("pagination SSR switches hide individual controls without hiding navigation
 });
 
 test("pagination SSR respects explicit single-page visibility and standalone first/last controls", () => {
+  expect(renderPagination({ page: 1, total: 5 })).not.toContain('aria-label="Previous"');
   expect(renderPagination({ page: 1, total: 5, hideOnSinglePage: true })).not.toContain(
     'aria-label="Previous"',
   );

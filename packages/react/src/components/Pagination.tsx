@@ -76,7 +76,7 @@ export function Pagination({
   showPageSize = true,
   showFirstLast = !!onPageSizeChange,
   showJump = true,
-  hideOnSinglePage = !onPageSizeChange,
+  hideOnSinglePage = true,
 }: PaginationProps) {
   const styles = useStyles();
   const strings = useUiStrings();

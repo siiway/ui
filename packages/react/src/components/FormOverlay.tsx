@@ -139,7 +139,15 @@ export function FormOverlay({
         onFocusCapture={(e) => {
           lastField.current = e.target;
         }}
-        style={{ flex: "1 1 auto", minWidth: 0, minHeight: 0, overflowY: "auto" }}
+        style={{
+          flex: "1 1 auto",
+          alignSelf: "stretch",
+          width: "100%",
+          boxSizing: "border-box",
+          minWidth: 0,
+          minHeight: 0,
+          overflowY: "auto",
+        }}
       >
         {children}
       </DialogContent>

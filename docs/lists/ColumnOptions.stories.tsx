@@ -143,7 +143,7 @@ export const Default: StoryObj<ExampleProps> = {
     showPageSize: true,
     showJump: true,
     showFirstLast: true,
-    hideOnSinglePage: false,
+    hideOnSinglePage: true,
     showReset: true,
   },
   render: function Default({

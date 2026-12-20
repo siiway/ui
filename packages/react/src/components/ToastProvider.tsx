@@ -90,6 +90,9 @@ const useStyles = makeStyles({
     minWidth: 0,
     overflowWrap: "anywhere",
     alignSelf: "center",
+    "& > .toast-action button": {
+      border: `1px solid ${tokens.colorNeutralStroke1}`,
+    },
   },
   scroll: {
     maxHeight: "min(38dvh, 280px)",
@@ -174,7 +177,7 @@ function Notice({ item, dismiss }: { item: Item; dismiss: (id: number) => void }
           </div>
           {body && <div className={`${styles.body} ${styles.scroll}`}>{body}</div>}
         </div>
-        {action}
+        {action != null && <div className="toast-action">{action}</div>}
       </div>
       <Button
         type="button"

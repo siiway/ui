@@ -3,7 +3,7 @@
 // and picking a choice with the keyboard.
 
 import { afterAll, beforeAll, expect, test as bunTest } from "bun:test";
-import { openStorybook, type Storybook } from "./harness.js";
+import { openStorybook, waitFor, type Storybook } from "./harness.js";
 
 // Every case drives a real browser, so give it room beyond Bun's 5 s default.
 const test = (name: string, fn: () => Promise<void>) => bunTest(name, fn, 30_000);
@@ -31,22 +31,25 @@ function field() {
   };
 }
 
-test("filters as each word is typed, anywhere across label and keywords", async () => {
+test("filters after typing settles, anywhere across labels and keywords", async () => {
   await book.show(ID);
   const { combobox, open } = field();
   await open();
   expect(await book.page.getByRole("option").allInnerTexts()).toEqual(["Shanghai", "Osaka"]);
   // A keyword, not a label: "Japan" only exists in Osaka's keywords.
-  await combobox.fill("japan");
-  await book.page.waitForTimeout(100);
+  await combobox.pressSequentially("japan", { delay: 0 });
+  expect(await combobox.inputValue()).toBe("japan");
+  expect(await book.page.getByRole("option").count()).toBe(2);
+  await waitFor(async () => (await book.page.getByRole("option").count()) === 1, "filter settles");
   expect(await book.page.getByRole("option").allInnerTexts()).toEqual(["Osaka"]);
   // Two words must each occur: "sh" (label) and "china" (keyword) both hit.
   await combobox.fill("sh china");
-  await book.page.waitForTimeout(100);
+  await combobox.press("Enter");
+  await book.page.getByRole("option", { name: "Shanghai" }).waitFor();
   expect(await book.page.getByRole("option").allInnerTexts()).toEqual(["Shanghai"]);
   // Nothing matches: the caller's noMatch text stands in.
   await combobox.fill("zzz");
-  await book.page.waitForTimeout(100);
+  await book.page.getByText("No matches", { exact: true }).waitFor();
   expect(await book.page.getByRole("listbox").innerText()).toBe("No matches");
 });
 

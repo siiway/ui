@@ -26,8 +26,14 @@ async function range() {
 const button = (name: string) => book.page.getByRole("button", { name });
 const jump = () => book.page.getByLabel("Go to page");
 
+test("a single page hides pagination by default", async () => {
+  await book.show("lists-columnoptions--default");
+  expect(await button("Next").count()).toBe(0);
+});
+
 test("a compact column list can omit the summary and optional navigation", async () => {
   await book.show("lists-columnoptions--default", {
+    hideOnSinglePage: false,
     showSummary: false,
     showJump: false,
     showFirstLast: false,

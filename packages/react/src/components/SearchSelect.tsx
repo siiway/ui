@@ -26,7 +26,6 @@ export interface SearchSelectProps {
   onChange: (value: string[]) => void;
   /** Allow multiple choices. */
   multiple?: boolean;
-  /** Receives search input immediately. */
   onQuery?: (query: string) => void;
   /** Trust externally filtered results. */
   remote?: boolean;
@@ -70,21 +69,32 @@ export function SearchSelect({
 }: SearchSelectProps) {
   const strings = useUiStrings();
   const [query, setQuery] = useState("");
+  const [filterQuery, setFilterQuery] = useState("");
   const [editing, setEditing] = useState(false);
   const [limit, setLimit] = useState(80);
   const input = useRef<HTMLInputElement>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const composing = useRef(false);
+  const queryRef = useRef("");
+  const notified = useRef("");
   useEffect(() => {
     if (autoOpen) input.current?.focus();
   }, [autoOpen]);
+  useEffect(
+    () => () => {
+      if (timer.current !== null) clearTimeout(timer.current);
+    },
+    [],
+  );
   const names = useMemo(() => new Map(options.map((o) => [o.value, o.label])), [options]);
   const matches = useMemo(() => {
-    if (remote || !query.trim()) return options;
-    const terms = query.trim().toLowerCase().split(/\s+/);
+    if (remote || !filterQuery.trim()) return options;
+    const terms = filterQuery.trim().toLowerCase().split(/\s+/);
     return options.filter((o) => {
       const text = [o.label, o.value, o.group ?? "", ...(o.keywords ?? [])].join(" ").toLowerCase();
       return terms.every((term) => text.includes(term));
     });
-  }, [options, query, remote]);
+  }, [options, filterQuery, remote]);
   const groups = useMemo(() => {
     const grouped = new Map<string, SearchChoice[]>();
     for (const option of matches.slice(0, limit)) {
@@ -108,18 +118,38 @@ export function SearchSelect({
       </Option>
     );
   }
-  function search(next: string) {
-    setQuery(next);
+  const cancelFilter = () => {
+    if (timer.current !== null) {
+      clearTimeout(timer.current);
+      timer.current = null;
+    }
+  };
+  const commitFilter = (next: string) => {
+    cancelFilter();
+    setFilterQuery(next);
     setLimit(80);
-    onQuery?.(next);
+    if (next !== notified.current) {
+      notified.current = next;
+      onQuery?.(next);
+    }
+  };
+  function search(next: string) {
+    queryRef.current = next;
+    setQuery(next);
+    cancelFilter();
+    if (!next) commitFilter(next);
+    else timer.current = setTimeout(() => commitFilter(next), 300);
   }
   const selected = value[0] ?? "";
+  const selectedLabels = value.map((id) => names.get(id) ?? id);
   const status =
-    error || (loading ? strings.loading : !matches.length ? (query.trim() ? noMatch : empty) : "");
+    error ||
+    (loading ? strings.loading : !matches.length ? (filterQuery.trim() ? noMatch : empty) : "");
+  const contentWidth = width === "content";
   return (
-    <div style={{ width: width === "content" ? "max-content" : width, maxWidth, minWidth: 0 }}>
+    <div style={{ width: contentWidth ? "max-content" : width, maxWidth, minWidth: 0 }}>
       <div style={{ display: "grid", minWidth: 0, maxWidth: "100%" }}>
-        {width === "content" && (
+        {contentWidth && (
           <span
             aria-hidden
             style={{
@@ -132,14 +162,34 @@ export function SearchSelect({
               overflow: "hidden",
             }}
           >
-            {[label, query, ...options.map((option) => option.label)].join("\n")}
+            {[label, query, ...selectedLabels].join("\n")}
           </span>
         )}
         <Combobox
           ref={input}
           defaultOpen={autoOpen}
+          positioning={
+            contentWidth
+              ? {
+                  autoSize: "height",
+                  matchTargetSize: undefined,
+                  overflowBoundaryPadding: 16,
+                }
+              : { overflowBoundaryPadding: 16 }
+          }
           style={{ gridArea: "1 / 1", width: "100%", minWidth: 0, maxWidth: "100%" }}
-          input={{ style: { minWidth: 0, width: "100%", textOverflow: "ellipsis" } }}
+          input={{
+            size: 1,
+            style: { minWidth: 0, width: "100%", textOverflow: "ellipsis" },
+            onCompositionStart: () => {
+              composing.current = true;
+              cancelFilter();
+            },
+            onCompositionEnd: (e) => {
+              composing.current = false;
+              search(e.currentTarget.value);
+            },
+          }}
           aria-label={label}
           placeholder={label}
           disabled={disabled}
@@ -148,19 +198,40 @@ export function SearchSelect({
           value={editing || multiple ? query : (names.get(selected) ?? selected)}
           onFocus={() => setEditing(true)}
           onBlur={() => {
+            composing.current = false;
             setEditing(false);
-            if (query) search("");
+            search("");
           }}
           onChange={(e) => {
             setEditing(true);
-            search(e.target.value);
+            const next = e.target.value;
+            if (composing.current || (e.nativeEvent as InputEvent).isComposing) {
+              queryRef.current = next;
+              setQuery(next);
+              cancelFilter();
+              return;
+            }
+            search(next);
           }}
           onKeyDownCapture={(e) => {
-            if (e.nativeEvent.isComposing || e.keyCode === 229) e.stopPropagation();
-            else if (e.key === "End") setLimit(matches.length);
+            if (e.nativeEvent.isComposing || e.keyCode === 229) {
+              e.stopPropagation();
+              return;
+            }
+            if (e.key === "End") setLimit(matches.length);
+            if (e.key === "Enter" && queryRef.current !== filterQuery) {
+              e.preventDefault();
+              e.stopPropagation();
+              commitFilter(queryRef.current);
+            }
           }}
           listbox={{
-            style: { minWidth: 0, maxWidth: "calc(100vw - 32px)", overflowX: "hidden" },
+            style: {
+              minWidth: 0,
+              width: contentWidth ? "max-content" : undefined,
+              maxWidth: contentWidth ? "calc(100vw - 32px)" : undefined,
+              overflowX: "hidden",
+            },
             onScroll: (e) => {
               const node = e.currentTarget;
               if (node.scrollTop + node.clientHeight >= node.scrollHeight - 100)

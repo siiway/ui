@@ -1,6 +1,6 @@
 import { Button, Input, makeStyles, tokens } from "@fluentui/react-components";
 import { DismissRegular, FilterAddRegular, FilterDismissRegular } from "@fluentui/react-icons";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useUiStrings } from "../provider/context.js";
 import { SearchSelect, type SearchChoice } from "./SearchSelect.js";
 
@@ -56,6 +56,7 @@ export interface FilterBuilderProps {
   /** Receives complete conditions only. */
   onChange: (next: FilterCondition[]) => void;
   disabledOperators?: FilterOperator[];
+  allowEmpty?: boolean;
 }
 const operators: Record<FilterField["type"], FilterOperator[]> = {
   text: ["contains", "notContains", "prefix", "wildcard", "eq", "ne"],
@@ -65,12 +66,16 @@ const operators: Record<FilterField["type"], FilterOperator[]> = {
   choice: ["eq", "ne", "in", "notIn"],
   set: ["any", "all", "none"],
 };
-function allowed(field: FilterField, disabled: FilterOperator[] = []): FilterOperator[] {
+function allowed(
+  field: FilterField,
+  disabled: FilterOperator[] = [],
+  allowEmpty?: boolean,
+): FilterOperator[] {
   const defaults: FilterOperator[] =
     field.type === "boolean" && field.defaultOperator !== "ne"
       ? ["eq"]
       : [...operators[field.type]];
-  if (field.allowEmpty ?? field.type === "set") defaults.push("empty", "notEmpty");
+  if (field.allowEmpty ?? allowEmpty ?? field.type === "set") defaults.push("empty", "notEmpty");
   return (field.operators ?? defaults).filter(
     (op) =>
       (operators[field.type].includes(op) || unary(op)) &&
@@ -129,6 +134,15 @@ const useStyles = makeStyles({
     flexWrap: "wrap",
     overflowWrap: "anywhere",
   },
+  editor: {
+    display: "flex",
+    flexWrap: "wrap",
+    gap: tokens.spacingHorizontalS,
+    alignItems: "center",
+    flex: "1 1 20rem",
+    minWidth: 0,
+    maxWidth: "100%",
+  },
   operator: {
     color: tokens.colorNeutralForeground3,
     fontWeight: tokens.fontWeightRegular,
@@ -146,12 +160,15 @@ export function FilterBuilder({
   value,
   onChange,
   disabledOperators = [],
+  allowEmpty,
 }: FilterBuilderProps) {
   const t = useUiStrings();
   const styles = useStyles();
   const [edit, setEdit] = useState<{ index: number; draft: FilterCondition } | null>(null);
   const [step, setStep] = useState<"field" | "operator" | "value">("field");
+  const draftRef = useRef<FilterCondition | null>(null);
   const draft = edit?.draft;
+  const latestDraft = () => draftRef.current ?? draft;
   const field = fields.find((f) => f.id === draft?.field);
   const choices = (f: FilterField) =>
     f.type === "boolean"
@@ -167,17 +184,19 @@ export function FilterBuilder({
     width: "content" as const,
     maxWidth: "min(28rem, 100%)",
   };
-  const available = (f: FilterField) => allowed(f, disabledOperators);
+  const available = (f: FilterField) => allowed(f, disabledOperators, allowEmpty);
   const operatorLabel = (op: FilterOperator) => t.filter.ops[op];
   function apply(next: FilterCondition) {
     if (!edit || !validFilter(fields, next)) return;
     const result = value.slice();
     result.splice(edit.index, 1, next);
+    draftRef.current = null;
     setEdit(null);
     onChange(result);
   }
   function change(next: FilterCondition, immediate = false) {
     if (!edit) return;
+    draftRef.current = next;
     if (immediate && validFilter(fields, next)) apply(next);
     else setEdit({ ...edit, draft: next });
   }
@@ -195,6 +214,7 @@ export function FilterBuilder({
   return (
     <div className={styles.row}>
       {value.map((condition, i) => {
+        if (edit?.index === i) return null;
         const f = fields.find((item) => item.id === condition.field);
         const name = f?.label ?? condition.field;
         const operator =
@@ -214,6 +234,7 @@ export function FilterBuilder({
               type="button"
               onClick={() => {
                 setStep("field");
+                draftRef.current = condition;
                 setEdit({ index: i, draft: condition });
               }}
             >
@@ -232,6 +253,7 @@ export function FilterBuilder({
               aria-label={`${t.clear}: ${description}`}
               icon={<DismissRegular />}
               onClick={() => {
+                draftRef.current = null;
                 setEdit(null);
                 onChange(value.filter((_, j) => j !== i));
               }}
@@ -240,7 +262,7 @@ export function FilterBuilder({
         );
       })}
       {edit && draft ? (
-        <div className={styles.row} key={edit.index}>
+        <div className={styles.editor} key={edit.index}>
           <SearchSelect
             {...search}
             label={t.filter.field}
@@ -267,18 +289,20 @@ export function FilterBuilder({
                   }))}
                   value={[draft.operator]}
                   onChange={(v) => {
+                    const current = latestDraft();
+                    if (!current) return;
                     const op = available(field).find((o) => o === v[0]);
                     if (op && !unary(op)) setStep("value");
                     if (op)
                       change(
                         {
-                          ...draft,
+                          ...current,
                           operator: op,
                           values: unary(op)
                             ? []
                             : multi(op)
-                              ? draft.values
-                              : draft.values.slice(0, 1),
+                              ? current.values
+                              : current.values.slice(0, 1),
                         },
                         unary(op),
                       );
@@ -295,16 +319,16 @@ export function FilterBuilder({
                     options={choices(field)}
                     multiple={multi(draft.operator)}
                     value={draft.values}
-                    onChange={(values) => change({ ...draft, values }, !multi(draft.operator))}
+                    onChange={(values) => {
+                      const current = latestDraft();
+                      if (current) change({ ...current, values }, !multi(current.operator));
+                    }}
                   />
                 ) : (
                   Array.from({ length: draft.operator === "between" ? 2 : 1 }, (_, i) => (
                     <Input
                       style={{
-                        width:
-                          field.type === "time"
-                            ? "16rem"
-                            : `clamp(8rem, ${Math.max(8, (draft.values[i] ?? "").length + 3)}ch, 28rem)`,
+                        flex: field.type === "time" ? "1 1 16rem" : "1 1 8rem",
                         maxWidth: "100%",
                         minWidth: 0,
                       }}
@@ -326,16 +350,19 @@ export function FilterBuilder({
                       }
                       value={draft.values[i] ?? ""}
                       onChange={(_, data) => {
+                        const current = latestDraft();
+                        if (!current) return;
                         const values = Array.from(
-                          { length: draft.operator === "between" ? 2 : 1 },
-                          (_, j) => (j === i ? data.value : (draft.values[j] ?? "")),
+                          { length: current.operator === "between" ? 2 : 1 },
+                          (_, j) => (j === i ? data.value : (current.values[j] ?? "")),
                         );
-                        change({ ...draft, values });
+                        change({ ...current, values });
                       }}
                       onKeyDown={(e) => {
                         if (e.key === "Enter" && !e.nativeEvent.isComposing && e.keyCode !== 229) {
                           e.preventDefault();
-                          apply(draft);
+                          const current = latestDraft();
+                          if (current) apply(current);
                         }
                       }}
                     />
@@ -344,13 +371,22 @@ export function FilterBuilder({
               <Button
                 type="button"
                 disabled={!validFilter(fields, draft)}
-                onClick={() => apply(draft)}
+                onClick={() => {
+                  const current = latestDraft();
+                  if (current) apply(current);
+                }}
               >
                 {t.filter.apply}
               </Button>
             </>
           )}
-          <Button type="button" onClick={() => setEdit(null)}>
+          <Button
+            type="button"
+            onClick={() => {
+              draftRef.current = null;
+              setEdit(null);
+            }}
+          >
             {t.cancel}
           </Button>
         </div>
@@ -359,8 +395,10 @@ export function FilterBuilder({
           type="button"
           icon={<FilterAddRegular />}
           onClick={() => {
+            const next = { field: "", operator: "eq" as const, values: [] };
+            draftRef.current = next;
             setStep("field");
-            setEdit({ index: value.length, draft: { field: "", operator: "eq", values: [] } });
+            setEdit({ index: value.length, draft: next });
           }}
         >
           {t.filter.add}
@@ -372,6 +410,7 @@ export function FilterBuilder({
           appearance="subtle"
           icon={<FilterDismissRegular />}
           onClick={() => {
+            draftRef.current = null;
             setEdit(null);
             onChange([]);
           }}

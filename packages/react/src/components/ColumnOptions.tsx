@@ -9,7 +9,14 @@ import {
   tokens,
 } from "@fluentui/react-components";
 import { ColumnTripleRegular } from "@fluentui/react-icons";
-import { useRef, useState, type DragEvent, type KeyboardEvent, type PointerEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type DragEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type PointerEvent,
+} from "react";
 import { useUiStrings } from "../provider/context.js";
 
 export interface ListColumn {
@@ -75,74 +82,170 @@ export function columnTableStyle(columns: readonly ListColumn[], fixedWidth = 0)
   const width = columns.reduce((sum, column) => sum + column.width, fixedWidth);
   return { tableLayout: "fixed", width, minWidth: width, maxWidth: width } as const;
 }
+type DropSide = "before" | "after";
+type DropTarget = { id: string; side: DropSide };
+
 export function useColumnReorder(
   columns: ListColumn[],
   value: ColumnLayout,
   onChange: (layout: ColumnLayout) => void,
 ) {
+  const styles = useStyles();
   const held = useRef<string | null>(null);
+  const cancelled = useRef(false);
+  const currentDrop = useRef<DropTarget | null>(null);
   const suppressUntil = useRef(0);
-  function move(id: string, target: string) {
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [dropTarget, setDropTarget] = useState<DropTarget | null>(null);
+
+  useEffect(() => {
+    if (!activeId) return;
+    function onKeyDown(event: globalThis.KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      cancelled.current = true;
+      currentDrop.current = null;
+      setDropTarget(null);
+    }
+    document.addEventListener("keydown", onKeyDown, true);
+    return () => document.removeEventListener("keydown", onKeyDown, true);
+  }, [activeId]);
+
+  function clearDrop() {
+    currentDrop.current = null;
+    setDropTarget(null);
+  }
+
+  function finishDrag() {
+    held.current = null;
+    cancelled.current = false;
+    clearDrop();
+    setActiveId(null);
+  }
+
+  function move(id: string, target: string, side: DropSide) {
     const order = ordered(columns, value).map((column) => column.id);
     const from = order.indexOf(id);
     const to = order.indexOf(target);
     if (from < 0 || to < 0 || from === to) return;
     order.splice(from, 1);
-    order.splice(to, 0, id);
+    const anchor = order.indexOf(target);
+    if (anchor < 0) return;
+    const at = side === "before" ? anchor : anchor + 1;
+    if (at === from) return;
+    order.splice(at, 0, id);
     onChange({ ...value, order });
   }
-  return (id: string) => ({
-    draggable: true,
-    tabIndex: 0,
-    "data-column-id": id,
-    onDragStart(event: DragEvent<HTMLElement>) {
-      if ((event.target as Element).closest('[role="separator"],input,select,textarea,a')) {
+
+  function sideOf(event: DragEvent<HTMLElement>, source: string, target: string): DropSide | null {
+    const order = ordered(columns, value).map((column) => column.id);
+    const from = order.indexOf(source);
+    const to = order.indexOf(target);
+    if (from < 0 || to < 0) return null;
+    const rect = event.currentTarget.getBoundingClientRect();
+    const rtl =
+      event.currentTarget.ownerDocument.defaultView?.getComputedStyle(event.currentTarget)
+        .direction === "rtl";
+    const offset = (rtl ? -1 : 1) * (event.clientX - (rect.left + rect.width / 2));
+    if (Math.abs(offset) <= 2) return from < to ? "after" : "before";
+    return offset < 0 ? "before" : "after";
+  }
+
+  return (id: string) => {
+    const side = dropTarget?.id === id ? dropTarget.side : null;
+    return {
+      draggable: true,
+      tabIndex: 0,
+      "data-column-id": id,
+      "data-drop-side": side ?? undefined,
+      className: mergeClasses(
+        side === "before" && styles.dropBefore,
+        side === "after" && styles.dropAfter,
+      ),
+      onDragStart(event: DragEvent<HTMLElement>) {
+        if (
+          isRowAction(event) ||
+          (event.target as Element).closest(
+            '[role="separator"],input,select,textarea,a,button,[data-row-action]',
+          ) ||
+          event.currentTarget.getAttribute("aria-disabled") === "true"
+        ) {
+          event.preventDefault();
+          return;
+        }
+        held.current = id;
+        cancelled.current = false;
+        clearDrop();
+        setActiveId(id);
+        event.dataTransfer.effectAllowed = "move";
+        event.dataTransfer.setData("text/plain", id);
+      },
+      onDragOver(event: DragEvent<HTMLElement>) {
+        const source = held.current;
+        if (!source) return;
+        const side = cancelled.current || source === id ? null : sideOf(event, source, id);
+        if (!side) {
+          if (currentDrop.current) clearDrop();
+          return;
+        }
         event.preventDefault();
-        return;
-      }
-      held.current = id;
-      event.dataTransfer.effectAllowed = "move";
-      event.dataTransfer.setData("text/plain", id);
-    },
-    onDragOver(event: DragEvent<HTMLElement>) {
-      if (!held.current) return;
-      event.preventDefault();
-      event.dataTransfer.dropEffect = "move";
-    },
-    onDrop(event: DragEvent<HTMLElement>) {
-      if (!held.current) return;
-      event.preventDefault();
-      event.stopPropagation();
-      move(held.current, id);
-      held.current = null;
-      suppressUntil.current = Date.now() + 250;
-    },
-    onDragEnd() {
-      held.current = null;
-      suppressUntil.current = Date.now() + 250;
-    },
-    onClickCapture(event: { preventDefault(): void; stopPropagation(): void }) {
-      if (Date.now() >= suppressUntil.current) return;
-      event.preventDefault();
-      event.stopPropagation();
-    },
-    onKeyDown(event: KeyboardEvent<HTMLElement>) {
-      if (event.nativeEvent.isComposing || event.ctrlKey || event.metaKey || event.shiftKey) return;
-      if ((event.target as Element).closest('[role="separator"],input,select,textarea,a')) return;
-      if (!event.altKey || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
-      event.preventDefault();
-      event.stopPropagation();
-      const visible = visibleColumns(columns, value);
-      const index = visible.findIndex((column) => column.id === id);
-      const target =
-        event.key === "Home"
-          ? visible[0]
-          : event.key === "End"
-            ? visible.at(-1)
-            : visible[index + (event.key === "ArrowLeft" ? -1 : 1)];
-      if (target) move(id, target.id);
-    },
-  });
+        event.dataTransfer.dropEffect = "move";
+        const current = currentDrop.current;
+        if (current?.id !== id || current.side !== side) {
+          const next = { id, side };
+          currentDrop.current = next;
+          setDropTarget(next);
+        }
+      },
+      onDragLeave(event: DragEvent<HTMLElement>) {
+        if (currentDrop.current?.id !== id) return;
+        const next = event.relatedTarget;
+        if (next instanceof Node && event.currentTarget.contains(next)) return;
+        clearDrop();
+      },
+      onDrop(event: DragEvent<HTMLElement>) {
+        const source = held.current;
+        if (!source) return;
+        event.preventDefault();
+        event.stopPropagation();
+        const side = cancelled.current || source === id ? null : sideOf(event, source, id);
+        finishDrag();
+        if (side) move(source, id, side);
+        suppressUntil.current = Date.now() + 250;
+      },
+      onDragEnd() {
+        finishDrag();
+        suppressUntil.current = Date.now() + 250;
+      },
+      onClickCapture(event: { preventDefault(): void; stopPropagation(): void }) {
+        if (Date.now() >= suppressUntil.current) return;
+        event.preventDefault();
+        event.stopPropagation();
+      },
+      onKeyDown(event: ReactKeyboardEvent<HTMLElement>) {
+        if (event.nativeEvent.isComposing || event.ctrlKey || event.metaKey || event.shiftKey)
+          return;
+        if ((event.target as Element).closest('[role="separator"],input,select,textarea,a')) return;
+        if (!event.altKey || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key))
+          return;
+        event.preventDefault();
+        event.stopPropagation();
+        const visible = visibleColumns(columns, value);
+        const index = visible.findIndex((column) => column.id === id);
+        const target =
+          event.key === "Home"
+            ? visible[0]
+            : event.key === "End"
+              ? visible.at(-1)
+              : visible[index + (event.key === "ArrowLeft" ? -1 : 1)];
+        if (!target) return;
+        const order = ordered(columns, value).map((column) => column.id);
+        const from = order.indexOf(id);
+        const to = order.indexOf(target.id);
+        if (from < 0 || to < 0) return;
+        move(id, target.id, to < from ? "before" : "after");
+      },
+    };
+  };
 }
 const STILL = "@media (prefers-reduced-motion: reduce)";
 const useStyles = makeStyles({
@@ -197,6 +300,32 @@ const useStyles = makeStyles({
   },
   gripActive: { backgroundColor: tokens.colorBrandBackground2Hover },
   gripActiveLine: { backgroundColor: tokens.colorBrandStroke1, transform: "scaleX(3)" },
+  dropBefore: {
+    position: "relative",
+    "::before": {
+      content: '""',
+      position: "absolute",
+      insetBlock: 0,
+      insetInlineStart: 0,
+      width: "3px",
+      backgroundColor: tokens.colorBrandStroke1,
+      pointerEvents: "none",
+      zIndex: 1,
+    },
+  },
+  dropAfter: {
+    position: "relative",
+    "::after": {
+      content: '""',
+      position: "absolute",
+      insetBlock: 0,
+      insetInlineEnd: 0,
+      width: "3px",
+      backgroundColor: tokens.colorBrandStroke1,
+      pointerEvents: "none",
+      zIndex: 1,
+    },
+  },
 });
 export function ColumnOptions({
   columns,
@@ -245,7 +374,7 @@ export function ColumnOptions({
                   role="group"
                   aria-label={c.label}
                   data-drag-item={c.id}
-                  onKeyDown={(event: KeyboardEvent<HTMLDivElement>) => {
+                  onKeyDown={(event: ReactKeyboardEvent<HTMLDivElement>) => {
                     const last = all.length - 1;
                     const at =
                       event.altKey && event.key === "Home"
@@ -333,7 +462,7 @@ export function ColumnResizeHandle({
     const next = Math.max(MIN_WIDTH, Math.round(drag.width + delta));
     if (next !== width) onChange(next);
   }
-  function keys(event: KeyboardEvent<HTMLSpanElement>) {
+  function keys(event: ReactKeyboardEvent<HTMLSpanElement>) {
     event.stopPropagation();
     if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
       event.preventDefault();
