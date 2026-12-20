@@ -39,3 +39,59 @@ export default {
   argTypes: { value: { control: false }, onChange: { control: false } },
   parameters: { docs: { description: { component: descriptionMd } } },
 } satisfies Meta<typeof FilterBuilder>;
+
+export const Configured: StoryObj<typeof FilterBuilder> = {
+  parameters: {
+    docs: {
+      description: {
+        story: "Per-field operators, explicit empty checks and globally disabled defaults.",
+      },
+    },
+  },
+  render: function Configured() {
+    const t = useText();
+    const [value, setValue] = useState<FilterCondition[]>([]);
+    return (
+      <FilterBuilder
+        value={value}
+        onChange={setValue}
+        disabledOperators={["notContains"]}
+        fields={[
+          { id: "name", label: t("Name", "名称"), type: "text", allowEmpty: true },
+          {
+            id: "exact",
+            label: t("Exact name", "精确名称"),
+            type: "text",
+            operators: ["eq", "wildcard"],
+            defaultOperator: "wildcard",
+          },
+          { id: "enabled", label: t("Enabled", "启用"), type: "boolean" },
+        ]}
+      />
+    );
+  },
+};
+
+export const LegacyEmpty: StoryObj<typeof FilterBuilder> = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "Existing empty conditions remain readable and editable when empty checks are no longer offered by default.",
+      },
+    },
+  },
+  render: function LegacyEmpty() {
+    const t = useText();
+    const [value, setValue] = useState<FilterCondition[]>([
+      { field: "q", operator: "empty", values: [] },
+    ]);
+    return (
+      <FilterBuilder
+        fields={[{ id: "q", label: t("Keyword", "关键词"), type: "text" }]}
+        value={value}
+        onChange={setValue}
+      />
+    );
+  },
+};

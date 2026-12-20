@@ -193,13 +193,28 @@ function Notice({ item, dismiss }: { item: Item; dismiss: (id: number) => void }
   );
 }
 
-export function ToastProvider({
-  children,
-}: {
+export interface ToastProviderProps {
   /** Application subtree that can send notices. */
   children: ReactNode;
-}) {
+  maxVisible?: number;
+  deduplicate?: boolean;
+  defaultTimeout?: number;
+  topOffset?: number;
+}
+
+export function ToastProvider({
+  children,
+  maxVisible = 5,
+  deduplicate = true,
+  defaultTimeout,
+  topOffset,
+}: ToastProviderProps) {
   const styles = useStyles();
+  const limit = Number.isFinite(maxVisible) ? Math.max(1, Math.floor(maxVisible)) : 5;
+  const top =
+    topOffset !== undefined && Number.isFinite(topOffset)
+      ? `max(${Math.max(0, topOffset)}px, env(safe-area-inset-top))`
+      : undefined;
   const seq = useRef(0);
   const [items, setItems] = useState<Item[]>([]);
   const dismiss = useCallback(
@@ -212,34 +227,40 @@ export function ToastProvider({
       const kind = data.intent ?? "info";
       const id = ++seq.current;
       setItems((prev) => {
-        const existing = prev.find(
-          (row) =>
-            row.title === data.title &&
-            row.body === data.body &&
-            row.intent === kind &&
-            row.action === data.action,
-        );
+        const existing = deduplicate
+          ? prev.find(
+              (row) =>
+                row.title === data.title &&
+                row.body === data.body &&
+                row.intent === kind &&
+                row.action === data.action,
+            )
+          : undefined;
         return [
           {
             ...data,
             id: existing?.id ?? id,
             count: (existing?.count ?? 0) + 1,
             intent: kind,
-            timeout: data.timeout ?? DEFAULT_TIMEOUT[kind],
+            timeout: data.timeout ?? defaultTimeout ?? DEFAULT_TIMEOUT[kind],
           },
           ...prev.filter((row) => row !== existing),
-        ].slice(0, 5);
+        ].slice(0, limit);
       });
     },
-    [],
+    [deduplicate, defaultTimeout, limit],
   );
   return (
     <ToastContext.Provider value={notify}>
       {children}
       {items.length > 0 && (
         <Portal>
-          <div role="list" className={styles.stack}>
-            {items.map((item) => (
+          <div
+            role="list"
+            className={styles.stack}
+            style={top ? { top, maxHeight: `calc(100dvh - ${top} - 16px)` } : undefined}
+          >
+            {items.slice(0, limit).map((item) => (
               <Notice key={item.id} item={item} dismiss={dismiss} />
             ))}
           </div>

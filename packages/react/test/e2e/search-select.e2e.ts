@@ -117,3 +117,23 @@ test("a choice can be made with the keyboard alone", async () => {
   await book.page.waitForTimeout(100);
   expect(["Shanghai", "Osaka"]).toContain(await combobox.inputValue());
 });
+
+test("content width follows option labels and the query without exceeding its cap", async () => {
+  await book.show("inputs-searchselect--content-width");
+  const { combobox } = field();
+  const initial = await combobox.boundingBox();
+  expect(initial!.width).toBeLessThan(320);
+  await combobox.fill(
+    "a very long search query that must stay within the configured maximum width",
+  );
+  const expanded = await combobox.boundingBox();
+  expect(expanded!.width).toBeGreaterThan(initial!.width);
+  expect(expanded!.width).toBeLessThanOrEqual(320);
+});
+
+test("default width continues to fill its original container", async () => {
+  await book.show(ID);
+  const { combobox } = field();
+  const bounds = await combobox.boundingBox();
+  expect(bounds!.width).toBeGreaterThan(320);
+});

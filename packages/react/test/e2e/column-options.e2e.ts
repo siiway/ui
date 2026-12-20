@@ -69,3 +69,83 @@ test("a column stops at 96px and Home restores its default", async () => {
     "Home should restore the default width",
   );
 });
+
+async function order() {
+  return heads().evaluateAll((elements) =>
+    elements.map((element) => element.getAttribute("data-column-id")),
+  );
+}
+
+test("headers drag horizontally without sorting and keep body columns aligned", async () => {
+  await book.show(STORY);
+  const before = await order();
+  await heads().nth(0).dragTo(heads().nth(2));
+  await waitFor(async () => (await order())[2] === before[0], "header should move right");
+  expect(await order()).toEqual(["owner", "members", "name", ...before.slice(3)]);
+  expect(
+    await heads().evaluateAll((elements) =>
+      elements.every((element) => element.getAttribute("aria-sort") === "none"),
+    ),
+  ).toBe(true);
+  expect(
+    await book.page.locator("#storybook-root tbody tr").first().locator("td").nth(2).textContent(),
+  ).toBe("Core Infrastructure");
+  await heads().nth(2).dragTo(heads().nth(0));
+  await waitFor(async () => (await order())[0] === before[0], "header should move left");
+  expect(await order()).toEqual(before);
+});
+
+test("Alt arrows reorder a focused header while resize keys only resize", async () => {
+  await book.show(STORY);
+  const before = await order();
+  const header = book.page.locator('#storybook-root th[data-column-id="name"]');
+  await header.focus();
+  await book.page.keyboard.press("Alt+ArrowRight");
+  await waitFor(async () => (await order())[1] === "name", "keyboard should move header right");
+  await header.focus();
+  await book.page.keyboard.press("Alt+Home");
+  await waitFor(async () => (await order())[0] === "name", "Alt Home should restore first header");
+  const grip = header.locator('[role="separator"]');
+  const beforeWidth = first(await widths());
+  await grip.focus();
+  await book.page.keyboard.press("ArrowRight");
+  await waitFor(
+    async () => first(await widths()) > beforeWidth,
+    "resize arrow should change width",
+  );
+  expect(await order()).toEqual(before);
+  expect(await header.getAttribute("aria-sort")).toBe("none");
+  await header.locator("button").click();
+  await waitFor(
+    async () => (await header.getAttribute("aria-sort")) === "ascending",
+    "ordinary click should still sort",
+  );
+});
+
+test("Escape cancels header dragging without changing order or sorting", async () => {
+  await book.show(STORY);
+  const before = await order();
+  const source = (await heads().nth(0).boundingBox())!;
+  const target = (await heads().nth(2).boundingBox())!;
+  await book.page.mouse.move(source.x + 30, source.y + source.height / 2);
+  await book.page.mouse.down();
+  await book.page.mouse.move(target.x + 30, target.y + target.height / 2, { steps: 12 });
+  await book.page.keyboard.press("Escape");
+  await book.page.mouse.up();
+  expect(await order()).toEqual(before);
+  expect(await heads().first().getAttribute("aria-sort")).toBe("none");
+});
+
+test("Display options has no pointer drag handles and retains keyboard order", async () => {
+  await book.show(STORY);
+  await book.page.getByRole("button", { name: /Display options|显示选项/ }).click();
+  const row = book.page.locator('[data-drag-item="owner"]');
+  await row.waitFor();
+  expect(await row.locator("..").locator(":scope > span").count()).toBe(0);
+  await row.focus();
+  await book.page.keyboard.press("ArrowUp");
+  await waitFor(
+    async () => (await order())[0] === "owner",
+    "options keyboard order should remain supported",
+  );
+});

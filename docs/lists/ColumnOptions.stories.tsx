@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useState, type ComponentProps } from "react";
 import { Badge, Tooltip } from "@fluentui/react-components";
 import { ArrowSortDownRegular, ArrowSortUpRegular } from "@fluentui/react-icons";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import {
   ColumnOptions,
   ColumnResizeHandle,
+  useColumnReorder,
   columnTableStyle,
   visibleColumns,
   nextSort,
@@ -129,8 +130,30 @@ const TABLE = {
   fontSize: "13px",
 } as const;
 
-export const Default: StoryObj<typeof ColumnOptions> = {
-  render: function Default(args) {
+type ExampleProps = ComponentProps<typeof ColumnOptions> & {
+  showSummary?: boolean;
+  showPageSize?: boolean;
+  showJump?: boolean;
+  showFirstLast?: boolean;
+  hideOnSinglePage?: boolean;
+};
+export const Default: StoryObj<ExampleProps> = {
+  args: {
+    showSummary: true,
+    showPageSize: true,
+    showJump: true,
+    showFirstLast: true,
+    hideOnSinglePage: false,
+    showReset: true,
+  },
+  render: function Default({
+    showSummary,
+    showPageSize,
+    showJump,
+    showFirstLast,
+    hideOnSinglePage,
+    ...args
+  }) {
     const t = useText();
     const [layout, setLayout] = useState<ColumnLayout>({});
     const [sort, setSort] = useState<ListSort>();
@@ -146,6 +169,7 @@ export const Default: StoryObj<typeof ColumnOptions> = {
       { id: "status", label: t("Status", "状态"), width: 104 },
     ];
     const kept = visibleColumns(columns, layout);
+    const reorderColumn = useColumnReorder(columns, layout, setLayout);
     const rows = TEAMS.filter((team) =>
       `${team.name} ${team.owner}`.toLowerCase().includes(query.trim().toLowerCase()),
     ).sort((left, right) => {
@@ -196,6 +220,7 @@ export const Default: StoryObj<typeof ColumnOptions> = {
                   return (
                     <th
                       key={column.id}
+                      {...reorderColumn(column.id)}
                       scope="col"
                       aria-sort={
                         direction === "asc"
@@ -300,6 +325,7 @@ export const Default: StoryObj<typeof ColumnOptions> = {
           </table>
         </div>
         <Pagination
+          {...{ showSummary, showPageSize, showJump, showFirstLast, hideOnSinglePage }}
           page={page}
           total={rows.length}
           pageSize={size}
@@ -317,7 +343,7 @@ function compare(left: Team[keyof Team], right: Team[keyof Team]): number {
 export default {
   title: "Lists/ColumnOptions",
   component: ColumnOptions,
-  subcomponents: { ColumnResizeHandle },
+  subcomponents: { ColumnResizeHandle, Pagination },
   argTypes: { value: { control: false }, onChange: { control: false } },
   parameters: { docs: { description: { component: descriptionMd } } },
-} satisfies Meta<typeof ColumnOptions>;
+} satisfies Meta<ExampleProps>;

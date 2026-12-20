@@ -26,9 +26,30 @@ async function range() {
 const button = (name: string) => book.page.getByRole("button", { name });
 const jump = () => book.page.getByLabel("Go to page");
 
+test("a compact column list can omit the summary and optional navigation", async () => {
+  await book.show("lists-columnoptions--default", {
+    showSummary: false,
+    showJump: false,
+    showFirstLast: false,
+    showPageSize: false,
+  });
+  expect(await range()).toBe("");
+  expect(await jump().count()).toBe(0);
+  expect(await button("First page").count()).toBe(0);
+  expect(await book.page.getByRole("combobox").count()).toBe(0);
+  expect(await button("Next").count()).toBe(1);
+});
+
 test("opens on the first page with the range, and Previous and First disabled", async () => {
   await book.show(ID);
   expect(await range()).toBe("Showing 1–25 of 87 (Page 1 of 4)");
+  expect(await book.page.locator("#storybook-root strong").allTextContents()).toEqual([
+    "1",
+    "25",
+    "87",
+    "1",
+    "4",
+  ]);
   expect(await button("Previous").isDisabled()).toBe(true);
   expect(await button("First page").isDisabled()).toBe(true);
   expect(await button("Next").isDisabled()).toBe(false);

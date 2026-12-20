@@ -26,6 +26,7 @@ export interface UiStrings {
       | "contains"
       | "notContains"
       | "prefix"
+      | "wildcard"
       | "in"
       | "notIn"
       | "any"

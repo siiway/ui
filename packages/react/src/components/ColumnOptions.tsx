@@ -8,8 +8,8 @@ import {
   mergeClasses,
   tokens,
 } from "@fluentui/react-components";
-import { ColumnTripleRegular, ReOrderDotsVerticalRegular } from "@fluentui/react-icons";
-import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { ColumnTripleRegular } from "@fluentui/react-icons";
+import { useRef, useState, type DragEvent, type KeyboardEvent, type PointerEvent } from "react";
 import { useUiStrings } from "../provider/context.js";
 
 export interface ListColumn {
@@ -75,41 +75,76 @@ export function columnTableStyle(columns: readonly ListColumn[], fixedWidth = 0)
   const width = columns.reduce((sum, column) => sum + column.width, fixedWidth);
   return { tableLayout: "fixed", width, minWidth: width, maxWidth: width } as const;
 }
-const STILL = "@media (prefers-reduced-motion: reduce)";
-const EASE = "cubic-bezier(0.33, 1, 0.68, 1)";
-// The middle of every row, in page order: the list is measured as a drag
-// begins, so a lifted row can travel in its own layer while the rest step
-// aside by a row's height.
-function rowCenters(list: HTMLElement | null): number[] {
-  return list
-    ? Array.from(list.children, (row) => {
-        const box = row.getBoundingClientRect();
-        return box.top + box.height / 2;
-      })
-    : [];
-}
-function rowPitch(centers: number[]): number {
-  for (let i = 1; i < centers.length; i += 1) {
-    const pitch = (centers[i] ?? 0) - (centers[i - 1] ?? 0);
-    if (pitch > 0) return pitch;
+export function useColumnReorder(
+  columns: ListColumn[],
+  value: ColumnLayout,
+  onChange: (layout: ColumnLayout) => void,
+) {
+  const held = useRef<string | null>(null);
+  const suppressUntil = useRef(0);
+  function move(id: string, target: string) {
+    const order = ordered(columns, value).map((column) => column.id);
+    const from = order.indexOf(id);
+    const to = order.indexOf(target);
+    if (from < 0 || to < 0 || from === to) return;
+    order.splice(from, 1);
+    order.splice(to, 0, id);
+    onChange({ ...value, order });
   }
-  return 0;
+  return (id: string) => ({
+    draggable: true,
+    tabIndex: 0,
+    "data-column-id": id,
+    onDragStart(event: DragEvent<HTMLElement>) {
+      if ((event.target as Element).closest('[role="separator"],input,select,textarea,a')) {
+        event.preventDefault();
+        return;
+      }
+      held.current = id;
+      event.dataTransfer.effectAllowed = "move";
+      event.dataTransfer.setData("text/plain", id);
+    },
+    onDragOver(event: DragEvent<HTMLElement>) {
+      if (!held.current) return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect = "move";
+    },
+    onDrop(event: DragEvent<HTMLElement>) {
+      if (!held.current) return;
+      event.preventDefault();
+      event.stopPropagation();
+      move(held.current, id);
+      held.current = null;
+      suppressUntil.current = Date.now() + 250;
+    },
+    onDragEnd() {
+      held.current = null;
+      suppressUntil.current = Date.now() + 250;
+    },
+    onClickCapture(event: { preventDefault(): void; stopPropagation(): void }) {
+      if (Date.now() >= suppressUntil.current) return;
+      event.preventDefault();
+      event.stopPropagation();
+    },
+    onKeyDown(event: KeyboardEvent<HTMLElement>) {
+      if (event.nativeEvent.isComposing || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      if ((event.target as Element).closest('[role="separator"],input,select,textarea,a')) return;
+      if (!event.altKey || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const visible = visibleColumns(columns, value);
+      const index = visible.findIndex((column) => column.id === id);
+      const target =
+        event.key === "Home"
+          ? visible[0]
+          : event.key === "End"
+            ? visible.at(-1)
+            : visible[index + (event.key === "ArrowLeft" ? -1 : 1)];
+      if (target) move(id, target.id);
+    },
+  });
 }
-// Where the row lifted from `index`, dragged `dy` pixels, belongs now.
-function dropIndex(centers: number[], pitch: number, index: number, dy: number): number {
-  const own = centers[index];
-  if (own === undefined || !pitch) return index;
-  const reach = Math.round(dy / pitch);
-  const ahead = centers.length - 1 - index;
-  return Math.max(0, index + Math.max(-index, Math.min(ahead, reach)));
-}
-// How far a row that isn't lifted steps aside to leave room for it.
-function shift(isMoving: boolean, from: number, index: number, to: number, pitch: number): number {
-  if (isMoving || from < 0 || to < 0 || to === from) return 0;
-  if (from < to && index > from && index <= to) return -pitch;
-  if (from > to && index >= to && index < from) return pitch;
-  return 0;
-}
+const STILL = "@media (prefers-reduced-motion: reduce)";
 const useStyles = makeStyles({
   panel: { maxHeight: "70vh", overflowY: "auto" },
   list: { display: "flex", flexDirection: "column", position: "relative", isolation: "isolate" },
@@ -121,23 +156,6 @@ const useStyles = makeStyles({
     borderRadius: tokens.borderRadiusMedium,
     [STILL]: { transitionDuration: "0s" },
   },
-  handle: {
-    display: "flex",
-    alignItems: "center",
-    flexShrink: 0,
-    paddingInline: tokens.spacingHorizontalXS,
-    color: tokens.colorNeutralForeground4,
-    cursor: "grab",
-    touchAction: "none",
-    userSelect: "none",
-    WebkitUserSelect: "none",
-    WebkitTouchCallout: "none",
-    transitionProperty: "color",
-    transitionDuration: "150ms",
-    ":hover": { color: tokens.colorNeutralForeground2 },
-    [STILL]: { transitionDuration: "0s" },
-  },
-  handleActive: { cursor: "grabbing" },
   keyTarget: {
     display: "flex",
     alignItems: "center",
@@ -184,7 +202,11 @@ export function ColumnOptions({
   columns,
   value,
   onChange,
+  showReset = true,
+  label,
 }: {
+  showReset?: boolean;
+  label?: string;
   /** Complete column list. */
   columns: ListColumn[];
   /** User layout. */
@@ -194,17 +216,7 @@ export function ColumnOptions({
 }) {
   const t = useUiStrings().columns;
   const styles = useStyles();
-  const list = useRef<HTMLDivElement>(null);
-  const [drag, setDrag] = useState<{
-    id: string;
-    start: number;
-    dy: number;
-    centers: number[];
-    pitch: number;
-  }>();
   const all = ordered(columns, value);
-  const from = drag ? all.findIndex((c) => c.id === drag.id) : -1;
-  const to = drag && from >= 0 ? dropIndex(drag.centers, drag.pitch, from, drag.dy) : -1;
   const hidden = new Set(Array.isArray(value.hidden) ? value.hidden : []);
   function move(index: number, at: number) {
     const ids = all.map((c) => c.id);
@@ -215,71 +227,18 @@ export function ColumnOptions({
     order.splice(at, 0, id);
     onChange({ ...value, order });
   }
-  function grab(event: PointerEvent<HTMLSpanElement>, id: string) {
-    if (event.pointerType === "mouse" && event.button !== 0) return;
-    event.preventDefault();
-    event.currentTarget.parentElement
-      ?.querySelector<HTMLElement>("[data-drag-item]")
-      ?.focus({ preventScroll: true });
-    list.current?.setPointerCapture(event.pointerId);
-    const centers = rowCenters(list.current);
-    setDrag({ id, start: event.clientY, dy: 0, centers, pitch: rowPitch(centers) });
-  }
-  function follow(event: PointerEvent<HTMLDivElement>) {
-    if (!drag || !list.current?.hasPointerCapture(event.pointerId)) return;
-    setDrag({ ...drag, dy: event.clientY - drag.start });
-  }
-  function drop(keep: boolean) {
-    const current = drag;
-    setDrag(undefined);
-    const index = all.findIndex((c) => c.id === current?.id);
-    if (current && keep && index >= 0)
-      move(index, dropIndex(current.centers, current.pitch, index, current.dy));
-  }
   return (
     <Popover>
       <PopoverTrigger disableButtonEnhancement>
         <Button type="button" icon={<ColumnTripleRegular />}>
-          {t.options}
+          {label ?? t.options}
         </Button>
       </PopoverTrigger>
       <PopoverSurface className={styles.panel}>
-        <div
-          className={styles.list}
-          ref={list}
-          onPointerMove={follow}
-          onPointerUp={() => drop(true)}
-          onPointerCancel={() => drop(false)}
-          onLostPointerCapture={() => drop(false)}
-        >
+        <div className={styles.list}>
           {all.map((c, i) => {
-            const moving = drag?.id === c.id;
-            const dy = moving ? (drag?.dy ?? 0) : shift(moving, from, i, to, drag?.pitch ?? 0);
             return (
-              <div
-                key={c.id}
-                className={styles.row}
-                style={{
-                  transform: `translateY(${dy}px)`,
-                  willChange: moving ? "transform" : undefined,
-                  transitionProperty: drag && !moving ? "transform" : "none",
-                  transitionTimingFunction: EASE,
-                  backgroundColor: moving
-                    ? tokens.colorNeutralBackground1
-                    : i === to
-                      ? tokens.colorSubtleBackgroundHover
-                      : undefined,
-                  boxShadow: moving ? tokens.shadow16 : undefined,
-                  zIndex: moving ? 1 : undefined,
-                }}
-              >
-                <span
-                  className={mergeClasses(styles.handle, moving && styles.handleActive)}
-                  aria-hidden="true"
-                  onPointerDown={(event) => grab(event, c.id)}
-                >
-                  <ReOrderDotsVerticalRegular />
-                </span>
+              <div key={c.id} className={styles.row}>
                 <div
                   className={styles.keyTarget}
                   tabIndex={0}
@@ -325,9 +284,11 @@ export function ColumnOptions({
             );
           })}
         </div>
-        <Button type="button" onClick={() => onChange({})}>
-          {t.reset}
-        </Button>
+        {showReset && (
+          <Button type="button" onClick={() => onChange({})}>
+            {t.reset}
+          </Button>
+        )}
       </PopoverSurface>
     </Popover>
   );

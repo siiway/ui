@@ -27,6 +27,7 @@ export const en: UiStrings = {
       contains: "contains",
       notContains: "does not contain",
       prefix: "starts with",
+      wildcard: "wildcard",
       in: "is one of",
       notIn: "is not one of",
       any: "contains any",

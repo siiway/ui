@@ -1,6 +1,6 @@
 import { Button, Combobox, Option, OptionGroup, Spinner } from "@fluentui/react-components";
 import { DismissRegular } from "@fluentui/react-icons";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useUiStrings } from "../provider/context.js";
 
 export interface SearchChoice {
@@ -45,6 +45,8 @@ export interface SearchSelectProps {
   /** Focus and expand the choices when mounted. */
   autoOpen?: boolean;
   clearable?: boolean;
+  width?: CSSProperties["width"] | "content";
+  maxWidth?: CSSProperties["maxWidth"];
 }
 
 export function SearchSelect({
@@ -63,6 +65,8 @@ export function SearchSelect({
   disabled,
   autoOpen,
   clearable = true,
+  width = "100%",
+  maxWidth = "100%",
 }: SearchSelectProps) {
   const strings = useUiStrings();
   const [query, setQuery] = useState("");
@@ -113,61 +117,79 @@ export function SearchSelect({
   const status =
     error || (loading ? strings.loading : !matches.length ? (query.trim() ? noMatch : empty) : "");
   return (
-    <div style={{ width: "100%", maxWidth: "100%", minWidth: 0 }}>
-      <Combobox
-        ref={input}
-        defaultOpen={autoOpen}
-        style={{ width: "100%", minWidth: 0, maxWidth: "100%" }}
-        input={{ style: { minWidth: 0, width: "100%", textOverflow: "ellipsis" } }}
-        aria-label={label}
-        placeholder={label}
-        disabled={disabled}
-        multiselect={multiple}
-        selectedOptions={value}
-        value={editing || multiple ? query : (names.get(selected) ?? selected)}
-        onFocus={() => setEditing(true)}
-        onBlur={() => {
-          setEditing(false);
-          if (query) search("");
-        }}
-        onChange={(e) => {
-          setEditing(true);
-          search(e.target.value);
-        }}
-        onKeyDownCapture={(e) => {
-          if (e.nativeEvent.isComposing || e.keyCode === 229) e.stopPropagation();
-          else if (e.key === "End") setLimit(matches.length);
-        }}
-        listbox={{
-          style: { minWidth: 0, maxWidth: "calc(100vw - 32px)", overflowX: "hidden" },
-          onScroll: (e) => {
-            const node = e.currentTarget;
-            if (node.scrollTop + node.clientHeight >= node.scrollHeight - 100)
-              setLimit((n) => n + 80);
-          },
-        }}
-        onOptionSelect={(_, data) => {
-          onChange(data.selectedOptions);
-          search("");
-          setEditing(multiple);
-        }}
-      >
-        {status ? (
-          <Option disabled text={status}>
-            {loading && !error ? <Spinner size="tiny" label={status} /> : status}
-          </Option>
-        ) : (
-          Array.from(groups, ([group, choices]) =>
-            group ? (
-              <OptionGroup key={group} label={group}>
-                {choices.map(renderChoice)}
-              </OptionGroup>
-            ) : (
-              choices.map(renderChoice)
-            ),
-          )
+    <div style={{ width: width === "content" ? "max-content" : width, maxWidth, minWidth: 0 }}>
+      <div style={{ display: "grid", minWidth: 0, maxWidth: "100%" }}>
+        {width === "content" && (
+          <span
+            aria-hidden
+            style={{
+              gridArea: "1 / 1",
+              visibility: "hidden",
+              whiteSpace: "pre",
+              paddingInline: 38,
+              font: "inherit",
+              height: 0,
+              overflow: "hidden",
+            }}
+          >
+            {[label, query, ...options.map((option) => option.label)].join("\n")}
+          </span>
         )}
-      </Combobox>
+        <Combobox
+          ref={input}
+          defaultOpen={autoOpen}
+          style={{ gridArea: "1 / 1", width: "100%", minWidth: 0, maxWidth: "100%" }}
+          input={{ style: { minWidth: 0, width: "100%", textOverflow: "ellipsis" } }}
+          aria-label={label}
+          placeholder={label}
+          disabled={disabled}
+          multiselect={multiple}
+          selectedOptions={value}
+          value={editing || multiple ? query : (names.get(selected) ?? selected)}
+          onFocus={() => setEditing(true)}
+          onBlur={() => {
+            setEditing(false);
+            if (query) search("");
+          }}
+          onChange={(e) => {
+            setEditing(true);
+            search(e.target.value);
+          }}
+          onKeyDownCapture={(e) => {
+            if (e.nativeEvent.isComposing || e.keyCode === 229) e.stopPropagation();
+            else if (e.key === "End") setLimit(matches.length);
+          }}
+          listbox={{
+            style: { minWidth: 0, maxWidth: "calc(100vw - 32px)", overflowX: "hidden" },
+            onScroll: (e) => {
+              const node = e.currentTarget;
+              if (node.scrollTop + node.clientHeight >= node.scrollHeight - 100)
+                setLimit((n) => n + 80);
+            },
+          }}
+          onOptionSelect={(_, data) => {
+            onChange(data.selectedOptions);
+            search("");
+            setEditing(multiple);
+          }}
+        >
+          {status ? (
+            <Option disabled text={status}>
+              {loading && !error ? <Spinner size="tiny" label={status} /> : status}
+            </Option>
+          ) : (
+            Array.from(groups, ([group, choices]) =>
+              group ? (
+                <OptionGroup key={group} label={group}>
+                  {choices.map(renderChoice)}
+                </OptionGroup>
+              ) : (
+                choices.map(renderChoice)
+              ),
+            )
+          )}
+        </Combobox>
+      </div>
       {multiple &&
         value.map((id) => (
           <Button

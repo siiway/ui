@@ -55,6 +55,8 @@ export interface FormOverlayProps {
   mode?: "popup" | "drawer";
   /** Compare the draft with the saved values before setting this. */
   dirty?: boolean;
+  width?: number;
+  showClose?: boolean;
 }
 export function FormOverlay({
   open,
@@ -64,7 +66,10 @@ export function FormOverlay({
   actions,
   mode,
   dirty,
+  width = 640,
+  showClose = !actions,
 }: FormOverlayProps) {
+  const surfaceWidth = `min(${Number.isFinite(width) && width > 0 ? width : 640}px, 100vw)`;
   const styles = useStyles();
   const strings = useUiStrings();
   const [warn, setWarn] = useState(0);
@@ -117,13 +122,13 @@ export function FormOverlay({
     <>
       <DialogTitle
         action={
-          actions ? null : (
+          !showClose ? null : (
             <Button
               type="button"
               appearance="subtle"
               aria-label={strings.close}
               icon={<DismissRegular />}
-              onClick={onClose}
+              onClick={requestDismiss}
             />
           )
         }
@@ -179,7 +184,7 @@ export function FormOverlay({
         position="end"
         size="medium"
         style={{
-          width: "min(640px, 100vw)",
+          width: surfaceWidth,
           padding: tokens.spacingHorizontalXXL,
           boxSizing: "border-box",
         }}
@@ -189,7 +194,9 @@ export function FormOverlay({
     );
   return (
     <Dialog {...props}>
-      <DialogSurface {...frame}>{content}</DialogSurface>
+      <DialogSurface {...frame} style={{ width: surfaceWidth }}>
+        {content}
+      </DialogSurface>
     </Dialog>
   );
 }

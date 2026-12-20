@@ -27,6 +27,7 @@ export const zh: UiStrings = {
       contains: "包含",
       notContains: "不包含",
       prefix: "前缀为",
+      wildcard: "通配符匹配",
       in: "属于",
       notIn: "不属于",
       any: "包含任一",

@@ -40,3 +40,15 @@ const meta = {
   parameters: { docs: { description: { component: descriptionMd } } },
 } satisfies Meta<typeof SearchSelect>;
 export default meta;
+
+export const ContentWidth: StoryObj<typeof SearchSelect> = {
+  args: { width: "content", maxWidth: "20rem" },
+  render: Default.render,
+  parameters: {
+    docs: {
+      description: {
+        story: "Fits the query and option labels, bounded by the configured maximum width.",
+      },
+    },
+  },
+};

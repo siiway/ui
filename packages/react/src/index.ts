@@ -1,5 +1,8 @@
+export { writeClipboard } from "./hooks/clipboard.js";
+export { matchesWildcard } from "./components/wildcard.js";
 export {
   ColumnOptions,
+  useColumnReorder,
   ColumnResizeHandle,
   columnTableStyle,
   nextSort,
@@ -19,6 +22,7 @@ export {
 } from "./components/FilterBuilder.js";
 export {
   ToastProvider,
+  type ToastProviderProps,
   useToast,
   type NotifyToast,
   type ToastNotice,
@@ -126,7 +130,7 @@ export {
   DataListSkeleton,
   type DataListColumn,
 } from "./components/DataList.js";
-export { Pagination } from "./components/Pagination.js";
+export { Pagination, type PaginationProps } from "./components/Pagination.js";
 export { ListSearch } from "./components/ListSearch.js";
 export {
   Callout,

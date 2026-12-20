@@ -10,6 +10,7 @@ export type FilterOperator =
   | "contains"
   | "notContains"
   | "prefix"
+  | "wildcard"
   | "in"
   | "notIn"
   | "any"
@@ -43,6 +44,9 @@ export interface FilterField {
   options?: SearchChoice[];
   /** Initial operator, if supported. */
   defaultOperator?: FilterOperator;
+  operators?: FilterOperator[];
+  disabledOperators?: FilterOperator[];
+  allowEmpty?: boolean;
 }
 export interface FilterBuilderProps {
   /** Searchable fields in display order. */
@@ -51,17 +55,28 @@ export interface FilterBuilderProps {
   value: FilterCondition[];
   /** Receives complete conditions only. */
   onChange: (next: FilterCondition[]) => void;
+  disabledOperators?: FilterOperator[];
 }
 const operators: Record<FilterField["type"], FilterOperator[]> = {
-  text: ["contains", "notContains", "prefix", "eq", "ne"],
+  text: ["contains", "notContains", "prefix", "wildcard", "eq", "ne"],
   number: ["eq", "ne", "lt", "lte", "gt", "gte"],
   time: ["between", "before", "after"],
   boolean: ["eq", "ne"],
   choice: ["eq", "ne", "in", "notIn"],
   set: ["any", "all", "none"],
 };
-function allowed(field: FilterField): FilterOperator[] {
-  return [...operators[field.type], "empty", "notEmpty"];
+function allowed(field: FilterField, disabled: FilterOperator[] = []): FilterOperator[] {
+  const defaults: FilterOperator[] =
+    field.type === "boolean" && field.defaultOperator !== "ne"
+      ? ["eq"]
+      : [...operators[field.type]];
+  if (field.allowEmpty ?? field.type === "set") defaults.push("empty", "notEmpty");
+  return (field.operators ?? defaults).filter(
+    (op) =>
+      (operators[field.type].includes(op) || unary(op)) &&
+      !disabled.includes(op) &&
+      !field.disabledOperators?.includes(op),
+  );
 }
 function unary(op: FilterOperator) {
   return op === "empty" || op === "notEmpty";
@@ -72,7 +87,8 @@ function multi(op: FilterOperator) {
 export function validFilter(fields: FilterField[], condition: FilterCondition): boolean {
   const field = fields.find((f) => f.id === condition.field);
   const { operator: op, values: v } = condition;
-  if (!field || !allowed(field).includes(op) || !Array.isArray(v)) return false;
+  if (!field || (!operators[field.type].includes(op) && !unary(op)) || !Array.isArray(v))
+    return false;
   if (unary(op)) return v.length === 0;
   if (
     !v.length ||
@@ -89,7 +105,14 @@ export function validFilter(fields: FilterField[], condition: FilterCondition): 
   return field.type !== "boolean" || v[0] === "true" || v[0] === "false";
 }
 const useStyles = makeStyles({
-  row: { display: "flex", flexWrap: "wrap", gap: tokens.spacingHorizontalS, alignItems: "center" },
+  row: {
+    display: "flex",
+    flexWrap: "wrap",
+    gap: tokens.spacingHorizontalS,
+    alignItems: "center",
+    minWidth: 0,
+    maxWidth: "100%",
+  },
   chip: {
     display: "inline-flex",
     alignItems: "center",
@@ -118,7 +141,12 @@ const useStyles = makeStyles({
   },
   remove: { flexShrink: 0, minWidth: "26px", width: "26px", padding: 0 },
 });
-export function FilterBuilder({ fields, value, onChange }: FilterBuilderProps) {
+export function FilterBuilder({
+  fields,
+  value,
+  onChange,
+  disabledOperators = [],
+}: FilterBuilderProps) {
   const t = useUiStrings();
   const styles = useStyles();
   const [edit, setEdit] = useState<{ index: number; draft: FilterCondition } | null>(null);
@@ -132,7 +160,15 @@ export function FilterBuilder({ fields, value, onChange }: FilterBuilderProps) {
           { label: t.filter.no, value: "false" },
         ]
       : (f.options ?? []);
-  const search = { empty: t.filter.emptyList, noMatch: t.filter.noMatch, clearable: false };
+  const search = {
+    empty: t.filter.emptyList,
+    noMatch: t.filter.noMatch,
+    clearable: false,
+    width: "content" as const,
+    maxWidth: "min(28rem, 100%)",
+  };
+  const available = (f: FilterField) => allowed(f, disabledOperators);
+  const operatorLabel = (op: FilterOperator) => t.filter.ops[op];
   function apply(next: FilterCondition) {
     if (!edit || !validFilter(fields, next)) return;
     const result = value.slice();
@@ -147,12 +183,12 @@ export function FilterBuilder({ fields, value, onChange }: FilterBuilderProps) {
   }
   function selectField(id: string) {
     const f = fields.find((item) => item.id === id);
-    if (f) setStep("operator");
+    if (f) setStep(f.type === "boolean" && available(f).length === 1 ? "value" : "operator");
     const op =
-      f?.defaultOperator && allowed(f).includes(f.defaultOperator)
+      f?.defaultOperator && available(f).includes(f.defaultOperator)
         ? f.defaultOperator
         : f
-          ? (operators[f.type][0] ?? "eq")
+          ? (available(f)[0] ?? "eq")
           : "eq";
     change({ field: id, operator: op, values: [] }, unary(op));
   }
@@ -161,11 +197,14 @@ export function FilterBuilder({ fields, value, onChange }: FilterBuilderProps) {
       {value.map((condition, i) => {
         const f = fields.find((item) => item.id === condition.field);
         const name = f?.label ?? condition.field;
-        const operator = t.filter.ops[condition.operator];
-        const labels = condition.values
-          .map((v) => (f ? (choices(f).find((o) => o.value === v)?.label ?? v) : v))
-          .join(", ");
-        const description = [name, operator, labels].join(" ").trim();
+        const operator =
+          f?.type === "boolean" && condition.operator === "eq"
+            ? ":"
+            : operatorLabel(condition.operator);
+        const labels = condition.values.map((v) =>
+          f ? (choices(f).find((o) => o.value === v)?.label ?? v) : v,
+        );
+        const description = [name, operator, labels.join(", ")].join(" ").trim();
         return (
           <div className={styles.chip} key={i}>
             <Button
@@ -180,7 +219,11 @@ export function FilterBuilder({ fields, value, onChange }: FilterBuilderProps) {
             >
               <span className={styles.operand}>{name}</span>
               <span className={styles.operator}>{operator}</span>
-              {labels && <span className={styles.operand}>{labels}</span>}
+              {labels.map((label, index) => (
+                <span key={index} className={styles.operand}>
+                  {label}
+                </span>
+              ))}
             </Button>
             <Button
               type="button"
@@ -202,37 +245,46 @@ export function FilterBuilder({ fields, value, onChange }: FilterBuilderProps) {
             {...search}
             label={t.filter.field}
             autoOpen={step === "field"}
-            options={fields.map((f) => ({ label: f.label, value: f.id }))}
+            options={fields
+              .filter((f) => available(f).length > 0)
+              .map((f) => ({ label: f.label, value: f.id }))}
             value={field ? [field.id] : []}
             onChange={(v) => selectField(v[0] ?? "")}
           />
           {field && (
             <>
-              <SearchSelect
-                {...search}
-                label={t.filter.operator}
-                key={field.id}
-                autoOpen={step === "operator"}
-                options={allowed(field).map((op) => ({ label: t.filter.ops[op], value: op }))}
-                value={[draft.operator]}
-                onChange={(v) => {
-                  const op = allowed(field).find((o) => o === v[0]);
-                  if (op && !unary(op)) setStep("value");
-                  if (op)
-                    change(
-                      {
-                        ...draft,
-                        operator: op,
-                        values: unary(op)
-                          ? []
-                          : multi(op)
-                            ? draft.values
-                            : draft.values.slice(0, 1),
-                      },
-                      unary(op),
-                    );
-                }}
-              />
+              {(field.type !== "boolean" ||
+                draft.operator !== "eq" ||
+                available(field).length > 1) && (
+                <SearchSelect
+                  {...search}
+                  label={t.filter.operator}
+                  key={field.id}
+                  autoOpen={step === "operator"}
+                  options={Array.from(new Set([...available(field), draft.operator])).map((op) => ({
+                    label: operatorLabel(op),
+                    value: op,
+                  }))}
+                  value={[draft.operator]}
+                  onChange={(v) => {
+                    const op = available(field).find((o) => o === v[0]);
+                    if (op && !unary(op)) setStep("value");
+                    if (op)
+                      change(
+                        {
+                          ...draft,
+                          operator: op,
+                          values: unary(op)
+                            ? []
+                            : multi(op)
+                              ? draft.values
+                              : draft.values.slice(0, 1),
+                        },
+                        unary(op),
+                      );
+                  }}
+                />
+              )}
               {!unary(draft.operator) &&
                 (["choice", "boolean", "set"].includes(field.type) ? (
                   <SearchSelect
@@ -248,6 +300,14 @@ export function FilterBuilder({ fields, value, onChange }: FilterBuilderProps) {
                 ) : (
                   Array.from({ length: draft.operator === "between" ? 2 : 1 }, (_, i) => (
                     <Input
+                      style={{
+                        width:
+                          field.type === "time"
+                            ? "16rem"
+                            : `clamp(8rem, ${Math.max(8, (draft.values[i] ?? "").length + 3)}ch, 28rem)`,
+                        maxWidth: "100%",
+                        minWidth: 0,
+                      }}
                       key={`${field.id}:${draft.operator}:${i}:${step}`}
                       autoFocus={step === "value" && i === 0}
                       aria-label={

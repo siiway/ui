@@ -12,7 +12,8 @@
 import { chromium, type Page } from "playwright";
 import { join } from "node:path";
 
-const DIST = join(import.meta.dir, "../../../../storybook-static");
+const DIST =
+  process.env.STORYBOOK_STATIC_DIR ?? join(import.meta.dir, "../../../../storybook-static");
 
 export interface Storybook {
   readonly page: Page;
