@@ -62,7 +62,9 @@ export function CopyButton({
           (icon ?? <CopyRegular />)
         )
       }
-      onClick={() => void copy(text)}
+      onClick={() => {
+        if (!disabled) void copy(text);
+      }}
     >
       {withText ? (outcome ?? children) : undefined}
     </Button>

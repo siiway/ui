@@ -26,7 +26,7 @@ const useStyles = makeStyles({
   },
 });
 
-const BRAND = { name: "SiiWay", iconUrl: "https://icons.siiway.org/siiway/icon.svg" };
+const BRAND = { name: "SiiWay", iconUrl: "https://icons.siiway.org/brand/siiway/icon.svg" };
 
 type Story = StoryObj<typeof AuthShell>;
 

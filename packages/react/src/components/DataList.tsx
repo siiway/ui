@@ -20,6 +20,7 @@ import {
 import { ChevronRightRegular } from "@fluentui/react-icons";
 import { createContext, useContext, type ReactNode } from "react";
 import { UiLink } from "../provider/context.js";
+import { isRowAction } from "./ColumnOptions.js";
 
 const NARROW = "@media (max-width: 768px)";
 
@@ -40,25 +41,37 @@ const useStyles = makeStyles({
     border: `1px solid ${tokens.colorNeutralStroke1}`,
     background: tokens.colorNeutralBackground1,
     overflow: "hidden",
+    // A portrait phone gets no useful columns from a squeezed grid: let the
+    // list keep a readable width and scroll sideways instead of flattening
+    // cells to a couple of characters.
+    overflowX: "auto",
+    // Room for the focus ring beside the last column.
+    paddingInline: "1px",
   },
   grid: {
     display: "grid",
     gridTemplateColumns: "var(--cols)",
     gap: "16px",
     alignItems: "center",
-    [NARROW]: { gridTemplateColumns: "var(--cols-narrow)" },
+    boxSizing: "border-box",
+    // What the frame can scroll if the tracks add up to more than it.
+    minWidth: "var(--min)",
+    [NARROW]: {
+      gridTemplateColumns: "var(--cols-narrow)",
+      minWidth: "var(--min-narrow)",
+      // Two tracks fit without a sideways scroll on a phone.
+      gap: "12px",
+    },
   },
   head: {
     padding: "10px 16px",
     fontSize: "12px",
     color: tokens.colorNeutralForeground3,
     minHeight: "40px",
-    boxSizing: "border-box",
   },
   row: {
     minHeight: "56px",
     padding: "10px 16px",
-    boxSizing: "border-box",
     borderTop: `1px solid ${tokens.colorNeutralStroke2}`,
     color: "inherit",
     textDecorationLine: "none",
@@ -88,10 +101,34 @@ const useStyles = makeStyles({
 
 const ColumnsContext = createContext<DataListColumn[]>([]);
 
+const GAP = 16;
+const CELL_MIN = 96;
+const NAME_MIN = 144;
+const CHEVRON = 14;
+const ROW_PADDING = 32;
+const LIST_MIN = 320;
+
+/** A track's share of the grid's minimum width: a `px` track as it states,
+ *  anything else (a proportion, `minmax`) as one cell's minimum, since what it
+ *  holds can't be guessed at. */
+function trackMin(track: string, cell: number): number {
+  const fixed = /^(\d+(?:\.\d+)?)px$/.exec(track.trim());
+  return fixed ? Math.max(cell, Number(fixed[1])) : cell;
+}
+
+/** The grid's tracks, and the width a row needs before its cells are too
+ *  narrow to read: past it the frame scrolls sideways. A first column that
+ *  holds only an avatar and a name needs less room than the rest. */
 function tracks(columns: DataListColumn[], chevron: boolean, narrow: boolean) {
-  const list = columns.filter((c) => !narrow || !c.secondary).map((c) => c.width);
-  if (chevron) list.push("14px");
-  return list.join(" ");
+  const shown = columns.filter((c, i) => i === 0 || !narrow || !c.secondary);
+  const cells = shown.reduce(
+    (sum, c, i) => sum + trackMin(c.width, i === 0 ? NAME_MIN : CELL_MIN),
+    0,
+  );
+  const tracks = shown.map((c) => c.width);
+  if (chevron) tracks.push(`${CHEVRON}px`);
+  const minWidth = Math.max(LIST_MIN, cells + GAP * (shown.length + 1) + ROW_PADDING + CHEVRON);
+  return { columns: tracks.join(" "), minWidth: `${minWidth}px` };
 }
 
 interface DataListProps {
@@ -111,9 +148,13 @@ interface DataListProps {
 /** A list with columns, lighter than a table. */
 export function DataList({ columns, linked, head, children, className }: DataListProps) {
   const styles = useStyles();
+  const wide = tracks(columns, !!linked, false);
+  const narrow = tracks(columns, !!linked, true);
   const vars = {
-    "--cols": tracks(columns, !!linked, false),
-    "--cols-narrow": tracks(columns, !!linked, true),
+    "--cols": wide.columns,
+    "--cols-narrow": narrow.columns,
+    "--min": wide.minWidth,
+    "--min-narrow": narrow.minWidth,
   } as React.CSSProperties;
   return (
     <ColumnsContext.Provider value={columns}>
@@ -123,7 +164,10 @@ export function DataList({ columns, linked, head, children, className }: DataLis
             {columns.map((c, i) => (
               <span
                 key={i}
-                className={mergeClasses(c.secondary && styles.secondary, c.end && styles.end)}
+                className={mergeClasses(
+                  i > 0 && c.secondary && styles.secondary,
+                  c.end && styles.end,
+                )}
               >
                 {c.label}
               </span>
@@ -170,7 +214,7 @@ export function DataListRow({ cells, to, state, onClick, selected }: DataListRow
           className={mergeClasses(
             styles.cell,
             i === 0 && styles.first,
-            columns[i]?.secondary && styles.secondary,
+            i > 0 && columns[i]?.secondary && styles.secondary,
             columns[i]?.end && styles.end,
           )}
         >
@@ -187,7 +231,16 @@ export function DataListRow({ cells, to, state, onClick, selected }: DataListRow
       </UiLink>
     );
   return (
-    <div className={className} onClick={onClick}>
+    <div
+      className={className}
+      onClick={
+        onClick
+          ? (event) => {
+              if (!event.defaultPrevented && !isRowAction(event)) onClick();
+            }
+          : undefined
+      }
+    >
       {content}
     </div>
   );
@@ -242,7 +295,11 @@ export function DataListName({
           <span className={styles.name}>{name}</span>
           {badges}
         </div>
-        {sub && <span className={styles.sub}>{sub}</span>}
+        {sub && (
+          <span className={styles.sub} title={typeof sub === "string" ? sub : undefined}>
+            {sub}
+          </span>
+        )}
       </div>
     </div>
   );

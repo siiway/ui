@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { reportCopyFailure, writeClipboard } from "./clipboard.js";
 
 export type CopyState = "idle" | "copied" | "failed";
 
@@ -14,7 +15,13 @@ export function useCopy(resetMs = 1500) {
   // The latest copy: only it reports, so an earlier one that settles later
   // can't replace its outcome.
   const latest = useRef(0);
-  useEffect(() => () => clearTimeout(timer.current), []);
+  useEffect(
+    () => () => {
+      clearTimeout(timer.current);
+      latest.current++;
+    },
+    [],
+  );
   function flash(next: CopyState) {
     // A second copy starts its own moment, not the rest of the first.
     clearTimeout(timer.current);
@@ -22,12 +29,21 @@ export function useCopy(resetMs = 1500) {
     timer.current = setTimeout(() => setState("idle"), resetMs);
   }
   // Up to the first await, this runs in the click that called it, as Safari
-  // needs. No clipboard (a plain-http page) or a throwing `text` is a failure.
+  // needs. The shared writer falls back when the Clipboard API is unavailable.
   async function copy(text: string | (() => string)): Promise<"copied" | "failed"> {
     const id = ++latest.current;
+    clearTimeout(timer.current);
+    let value: string;
+    try {
+      value = typeof text === "function" ? text() : text;
+    } catch {
+      reportCopyFailure("text-unavailable");
+      if (id === latest.current) flash("failed");
+      return "failed";
+    }
     let outcome: "copied" | "failed";
     try {
-      await navigator.clipboard.writeText(typeof text === "function" ? text() : text);
+      await writeClipboard(value);
       outcome = "copied";
     } catch {
       outcome = "failed";

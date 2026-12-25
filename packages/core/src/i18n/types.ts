@@ -7,6 +7,44 @@
 import type { DurationUnit, DurationUnitWords } from "../duration.js";
 
 export interface UiStrings {
+  filter: {
+    add: string;
+    clearAll: string;
+    field: string;
+    operator: string;
+    value: string;
+    yes: string;
+    no: string;
+    emptyList: string;
+    noMatch: string;
+    apply: string;
+    start: string;
+    end: string;
+    ops: Record<
+      | "eq"
+      | "ne"
+      | "contains"
+      | "notContains"
+      | "prefix"
+      | "wildcard"
+      | "in"
+      | "notIn"
+      | "any"
+      | "all"
+      | "none"
+      | "lt"
+      | "lte"
+      | "gt"
+      | "gte"
+      | "before"
+      | "after"
+      | "between"
+      | "empty"
+      | "notEmpty",
+      string
+    >;
+  };
+  columns: { options: string; reset: string; earlier: string; later: string; resize: string };
   cancel: string;
   clear: string;
   close: string;
@@ -18,11 +56,17 @@ export interface UiStrings {
 
   saveChanges: string;
   discardChanges: string;
+  unsavedChanges: string;
+  keepEditing: string;
 
   showPassword: string;
   hidePassword: string;
 
   previous: string;
+  firstPage: string;
+  lastPage: string;
+  perPage: string;
+  pageRange: (start: number, end: number, total: number, page: number, pages: number) => string;
   next: string;
   /** Pagination position, e.g. "2 / 7". */
   pageOf: (page: number, total: number) => string;

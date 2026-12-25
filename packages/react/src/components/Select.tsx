@@ -22,6 +22,12 @@ const useStyles = makeStyles({
   // Fill the container like the native control did; Fluent's Dropdown
   // otherwise insists on a 250px minimum.
   root: { width: "100%", minWidth: 0, boxSizing: "border-box" },
+  // Fluent sizes a Dropdown from its padding, so "small" stands 26px tall
+  // next to 24px Inputs and Buttons. Pin the box, not the padding, so its text
+  // and caret keep Fluent's room.
+  small: { minHeight: "24px", height: "24px", paddingTop: 0, paddingBottom: 0 },
+  medium: { minHeight: "32px", height: "32px", paddingTop: 0, paddingBottom: 0 },
+  large: { minHeight: "40px", height: "40px", paddingTop: 0, paddingBottom: 0 },
 });
 
 interface SelectOption {
@@ -86,9 +92,10 @@ export function Select({
   const styles = useStyles();
   const options = readOptions(children);
   const selected = options.find((o) => o.value === value);
+  const controlSize = size ?? "medium";
   return (
     <Dropdown
-      className={mergeClasses(styles.root, className)}
+      className={mergeClasses(styles.root, styles[controlSize], className)}
       style={style}
       size={size}
       disabled={disabled}

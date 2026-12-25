@@ -54,6 +54,7 @@ function readStored(key: string): string | null {
   try {
     return window.localStorage.getItem(key);
   } catch {
+    console.warn("[SiiWay UI] theme read failed: storage unavailable");
     return null;
   }
 }
@@ -77,7 +78,7 @@ function writeCookie(name: string, scheme: Scheme) {
   try {
     document.cookie = schemeCookie(name, scheme, window.isSecureContext);
   } catch {
-    // A sandboxed frame has no cookies.
+    console.warn("[SiiWay UI] theme save failed: cookie unavailable");
   }
 }
 
@@ -154,6 +155,7 @@ export function useThemeMode({
         window.localStorage.setItem(storageKey, next);
         memory.delete(storageKey);
       } catch {
+        console.warn("[SiiWay UI] theme save failed: using memory storage");
         memory.set(storageKey, next);
       }
       // At once, not in the effect: a page load right after must carry it.
