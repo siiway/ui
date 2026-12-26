@@ -1,5 +1,5 @@
 import { useState, type ComponentProps } from "react";
-import { Badge, Tooltip } from "@fluentui/react-components";
+import { Badge, Tooltip, makeStyles } from "@fluentui/react-components";
 import { ArrowSortDownRegular, ArrowSortUpRegular } from "@fluentui/react-icons";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import {
@@ -130,6 +130,25 @@ const TABLE = {
   fontSize: "13px",
 } as const;
 
+const useStyles = makeStyles({
+  header: {
+    "&:hover [data-sort-arrow]": { opacity: 1 },
+    "&:focus-within [data-sort-arrow]": { opacity: 1 },
+    "&[aria-sort='ascending'] [data-sort-arrow]": { opacity: 1 },
+    "&[aria-sort='descending'] [data-sort-arrow]": { opacity: 1 },
+  },
+  sortArrow: {
+    flexShrink: 0,
+    opacity: 0,
+    transitionProperty: "opacity",
+    transitionDuration: "120ms",
+    transitionTimingFunction: "ease",
+    "@media (prefers-reduced-motion: reduce)": {
+      transitionDuration: "0ms",
+    },
+  },
+});
+
 type ExampleProps = ComponentProps<typeof ColumnOptions> & {
   showSummary?: boolean;
   showPageSize?: boolean;
@@ -155,9 +174,9 @@ export const Default: StoryObj<ExampleProps> = {
     ...args
   }) {
     const t = useText();
+    const styles = useStyles();
     const [layout, setLayout] = useState<ColumnLayout>({});
     const [sort, setSort] = useState<ListSort>();
-    const [hovered, setHovered] = useState<string | null>(null);
     const [query, setQuery] = useState("");
     const [page, setPage] = useState(1);
     const [size, setSize] = useState(25);
@@ -221,7 +240,7 @@ export const Default: StoryObj<ExampleProps> = {
                   return (
                     <th
                       key={column.id}
-                      {...reorderColumn(column.id)}
+                      {...reorderColumn(column.id, styles.header)}
                       scope="col"
                       aria-sort={
                         direction === "asc"
@@ -231,10 +250,6 @@ export const Default: StoryObj<ExampleProps> = {
                             : "none"
                       }
                       style={{ ...HEAD, textAlign: end ? "end" : "start" }}
-                      onMouseEnter={() => setHovered(column.id)}
-                      onMouseLeave={() => setHovered(null)}
-                      onFocusCapture={() => setHovered(column.id)}
-                      onBlurCapture={() => setHovered(null)}
                     >
                       <button
                         type="button"
@@ -258,12 +273,7 @@ export const Default: StoryObj<ExampleProps> = {
                         >
                           {column.label}
                         </span>
-                        <Arrow
-                          className="column-sort"
-                          fontSize={12}
-                          data-visible={direction || hovered === column.id ? "true" : "false"}
-                          style={{ flexShrink: 0 }}
-                        />
+                        <Arrow className={styles.sortArrow} data-sort-arrow="" fontSize={12} />
                       </button>
                       <ColumnResizeHandle
                         label={column.label}
