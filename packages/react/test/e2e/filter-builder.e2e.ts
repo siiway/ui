@@ -13,7 +13,7 @@ async function addTextFilter(root: Locator, page: Page, value: string) {
 test("draft selectors have no clear buttons; cancel and applied deletion still work", async () => {
   const book = await openStorybook();
   try {
-    await book.show("lists-filterbuilder--default");
+    await book.show("lists-and-data-filterbuilder--default");
     const page = book.page;
     const root = page.locator("#storybook-root");
     await root.getByRole("button", { name: /Add filter/ }).click();
@@ -37,7 +37,7 @@ test("draft selectors have no clear buttons; cancel and applied deletion still w
 test("field operator overrides and disabled defaults are respected", async () => {
   const book = await openStorybook();
   try {
-    await book.show("lists-filterbuilder--configured");
+    await book.show("lists-and-data-filterbuilder--configured");
     const page = book.page;
     const root = page.locator("#storybook-root");
     await root.getByRole("button", { name: /Add filter/ }).click();
@@ -57,7 +57,7 @@ test("field operator overrides and disabled defaults are respected", async () =>
 test("legacy empty text conditions can still be applied", async () => {
   const book = await openStorybook();
   try {
-    await book.show("lists-filterbuilder--legacy-empty");
+    await book.show("lists-and-data-filterbuilder--legacy-empty");
     const root = book.page.locator("#storybook-root");
     await root.getByRole("button", { name: "Keyword is empty", exact: true }).click();
     expect(await root.getByRole("button", { name: "Apply", exact: true }).isEnabled()).toBe(true);
@@ -73,7 +73,7 @@ test("legacy empty text conditions can still be applied", async () => {
 test("editing one condition hides only its chip; cancel restores and apply replaces in place", async () => {
   const book = await openStorybook();
   try {
-    await book.show("lists-filterbuilder--default");
+    await book.show("lists-and-data-filterbuilder--default");
     const page = book.page;
     const root = page.locator("#storybook-root");
     await addTextFilter(root, page, "alpha");
@@ -90,12 +90,13 @@ test("editing one condition hides only its chip; cancel restores and apply repla
     expect(await enabled.count()).toBe(1);
 
     await beta.click();
-    await page.keyboard.press("Escape");
+    expect(await page.getByRole("option").count()).toBe(0);
     expect(await beta.count()).toBe(0);
     expect(await alpha.count()).toBe(1);
     expect(await enabled.count()).toBe(1);
     const editInput = root.getByRole("textbox", { name: "Value", exact: true });
     expect(await editInput.inputValue()).toBe("beta");
+    expect(await editInput.evaluate((el) => el === document.activeElement)).toBe(true);
 
     await root.getByRole("button", { name: "Cancel", exact: true }).click();
     expect(await beta.count()).toBe(1);
@@ -104,7 +105,6 @@ test("editing one condition hides only its chip; cancel restores and apply repla
     expect(await root.getByRole("textbox", { name: "Value", exact: true }).count()).toBe(0);
 
     await beta.click();
-    await page.keyboard.press("Escape");
     await root.getByRole("textbox", { name: "Value", exact: true }).fill("beta-updated");
     await root.getByRole("button", { name: "Apply", exact: true }).click();
     expect(
@@ -124,7 +124,7 @@ test("editing one condition hides only its chip; cancel restores and apply repla
 test("deleting one condition keeps the rest and clear all closes the editor", async () => {
   const book = await openStorybook();
   try {
-    await book.show("lists-filterbuilder--default");
+    await book.show("lists-and-data-filterbuilder--default");
     const page = book.page;
     const root = page.locator("#storybook-root");
     await addTextFilter(root, page, "alpha");
@@ -139,7 +139,6 @@ test("deleting one condition keeps the rest and clear all closes the editor", as
     ).toBe(1);
 
     await root.getByRole("button", { name: "Keyword contains beta", exact: true }).click();
-    await page.keyboard.press("Escape");
     expect(await root.getByRole("textbox", { name: "Value", exact: true }).count()).toBe(1);
     await root.getByRole("button", { name: "Clear all", exact: true }).click();
     expect(await root.locator('button[aria-label^="Clear: "]').count()).toBe(0);
@@ -153,7 +152,7 @@ test("deleting one condition keeps the rest and clear all closes the editor", as
 test("fast typing keeps every character in searchable fields and value inputs", async () => {
   const book = await openStorybook();
   try {
-    await book.show("lists-filterbuilder--default");
+    await book.show("lists-and-data-filterbuilder--default");
     const page = book.page;
     const root = page.locator("#storybook-root");
     await root.getByRole("button", { name: /Add filter/ }).click();
@@ -184,7 +183,7 @@ test("fast typing keeps every character in searchable fields and value inputs", 
 test("boolean picks a value directly and text exposes wildcard but not empty checks", async () => {
   const book = await openStorybook();
   try {
-    await book.show("lists-filterbuilder--default");
+    await book.show("lists-and-data-filterbuilder--default");
     const page = book.page;
     const root = page.locator("#storybook-root");
     await root.getByRole("button", { name: /Add filter/ }).click();
@@ -210,7 +209,7 @@ test("boolean picks a value directly and text exposes wildcard but not empty che
 test("set values have separate badges and compact selectors share a row", async () => {
   const book = await openStorybook();
   try {
-    await book.show("lists-filterbuilder--default");
+    await book.show("lists-and-data-filterbuilder--default");
     const page = book.page;
     const root = page.locator("#storybook-root");
     await root.getByRole("button", { name: /Add filter/ }).click();
@@ -248,7 +247,7 @@ test("set values have separate badges and compact selectors share a row", async 
 test("component allowEmpty controls empty checks for fields without an override", async () => {
   const book = await openStorybook();
   try {
-    await book.show("lists-filterbuilder--default", { allowEmpty: true });
+    await book.show("lists-and-data-filterbuilder--default", { allowEmpty: true });
     const page = book.page;
     const root = page.locator("#storybook-root");
     await root.getByRole("button", { name: /Add filter/ }).click();
@@ -261,7 +260,7 @@ test("component allowEmpty controls empty checks for fields without an override"
     );
     expect(await root.getByRole("textbox", { name: "Value", exact: true }).count()).toBe(0);
 
-    await book.show("lists-filterbuilder--default", { allowEmpty: false });
+    await book.show("lists-and-data-filterbuilder--default", { allowEmpty: false });
     await root.getByRole("button", { name: /Add filter/ }).click();
     await page.getByRole("option", { name: "Keyword", exact: true }).click();
     expect(await page.getByRole("option", { name: "is empty", exact: true }).count()).toBe(0);

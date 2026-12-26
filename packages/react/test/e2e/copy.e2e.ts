@@ -52,3 +52,67 @@ test("copy failure is visible and its diagnostic does not expose the text", asyn
     book.page.off("console", onConsole);
   }
 }, 30_000);
+
+test("HTTP dialog fallback keeps focus and input selection intact", async () => {
+  const build = await Bun.build({
+    entrypoints: ["packages/react/src/hooks/clipboard.ts"],
+    target: "browser",
+  });
+  expect(build.success).toBe(true);
+  const source = await build.outputs[0]!.text();
+  const page = await book.page.context().browser()!.newPage();
+  try {
+    await page.route("http://copy.test/**", async (route) => {
+      const isModule = route.request().url().endsWith("clipboard.js");
+      await route.fulfill({
+        contentType: isModule ? "text/javascript" : "text/html",
+        body: isModule
+          ? source
+          : `<!doctype html><dialog open><input value="selection"><button>Copy</button><output></output></dialog><script type="module">
+              import { writeClipboard } from '/clipboard.js';
+              const dialog = document.querySelector('dialog');
+              const input = document.querySelector('input');
+              document.querySelector('button').onclick = async () => {
+                input.focus();
+                input.setSelectionRange(1, 4, 'backward');
+                try {
+                  await writeClipboard('private-value');
+                  document.querySelector('output').textContent = 'copied';
+                } catch {
+                  document.querySelector('output').textContent = 'failed';
+                }
+              };
+              document.addEventListener('focusin', (event) => {
+                if (!dialog.contains(event.target)) input.focus();
+              });
+              window.ready = true;
+            </script>`,
+      });
+    });
+    await page.goto("http://copy.test/");
+    await page.waitForFunction("window.ready");
+    expect(await page.evaluate(() => window.isSecureContext)).toBe(false);
+    await page.getByRole("button", { name: "Copy" }).click();
+    await page.waitForFunction(() => document.querySelector("output")?.textContent === "copied");
+    expect(
+      await page.evaluate(() => {
+        const input = document.querySelector("input")!;
+        return {
+          focused: document.activeElement === input,
+          start: input.selectionStart,
+          end: input.selectionEnd,
+          direction: input.selectionDirection,
+          temporary: document.querySelectorAll("textarea").length,
+        };
+      }),
+    ).toEqual({
+      focused: true,
+      start: 1,
+      end: 4,
+      direction: "backward",
+      temporary: 0,
+    });
+  } finally {
+    await page.close();
+  }
+}, 30_000);

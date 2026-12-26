@@ -7,7 +7,7 @@ import { openStorybook, waitFor, type Storybook } from "./harness.js";
 
 const test = (name: string, fn: () => Promise<void>) => bunTest(name, fn, 30_000);
 
-const STORY = "lists-columnoptions--default";
+const STORY = "lists-and-data-columnoptions--default";
 
 let book: Storybook & { close(): Promise<void> };
 beforeAll(async () => {
@@ -102,7 +102,10 @@ test("Alt arrows reorder a focused header while resize keys only resize", async 
   await header.focus();
   await book.page.keyboard.press("Alt+ArrowRight");
   await waitFor(async () => (await order())[1] === "name", "keyboard should move header right");
-  await header.focus();
+  await waitFor(
+    async () => header.evaluate((element) => element === document.activeElement),
+    "focus should stay on the moved header",
+  );
   await book.page.keyboard.press("Alt+Home");
   await waitFor(async () => (await order())[0] === "name", "Alt Home should restore first header");
   const grip = header.locator('[role="separator"]');
@@ -125,13 +128,51 @@ test("Alt arrows reorder a focused header while resize keys only resize", async 
 test("Escape cancels header dragging without changing order or sorting", async () => {
   await book.show(STORY);
   const before = await order();
-  const source = (await heads().nth(0).boundingBox())!;
-  const target = (await heads().nth(2).boundingBox())!;
-  await book.page.mouse.move(source.x + 30, source.y + source.height / 2);
-  await book.page.mouse.down();
-  await book.page.mouse.move(target.x + 30, target.y + target.height / 2, { steps: 12 });
+  await book.page.evaluate(() => {
+    const headers = Array.from(document.querySelectorAll<HTMLElement>("#storybook-root thead th"));
+    const source = headers[0]!;
+    const target = headers[2]!;
+    const dataTransfer = new DataTransfer();
+    source.dispatchEvent(
+      new DragEvent("dragstart", { bubbles: true, cancelable: true, dataTransfer }),
+    );
+    const rect = target.getBoundingClientRect();
+    target.dispatchEvent(
+      new DragEvent("dragover", {
+        bubbles: true,
+        cancelable: true,
+        clientX: rect.left + rect.width * 0.75,
+        clientY: rect.top + rect.height / 2,
+        dataTransfer,
+      }),
+    );
+  });
+  await waitFor(
+    async () => (await heads().nth(2).getAttribute("data-drop-side")) === "after",
+    "dragover should show drop indicator",
+  );
   await book.page.keyboard.press("Escape");
-  await book.page.mouse.up();
+  await waitFor(
+    async () => (await heads().nth(2).getAttribute("data-drop-side")) === null,
+    "Escape should clear drop indicator",
+  );
+  await book.page.evaluate(() => {
+    const headers = Array.from(document.querySelectorAll<HTMLElement>("#storybook-root thead th"));
+    const source = headers[0]!;
+    const target = headers[2]!;
+    const dataTransfer = new DataTransfer();
+    const rect = target.getBoundingClientRect();
+    target.dispatchEvent(
+      new DragEvent("drop", {
+        bubbles: true,
+        cancelable: true,
+        clientX: rect.left + rect.width * 0.75,
+        clientY: rect.top + rect.height / 2,
+        dataTransfer,
+      }),
+    );
+    source.dispatchEvent(new DragEvent("dragend", { bubbles: true, dataTransfer }));
+  });
   expect(await order()).toEqual(before);
   expect(await heads().first().getAttribute("aria-sort")).toBe("none");
 });

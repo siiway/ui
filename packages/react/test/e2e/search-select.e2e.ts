@@ -53,7 +53,7 @@ test("filters after typing settles, anywhere across labels and keywords", async 
   expect(await book.page.getByRole("listbox").innerText()).toBe("No matches");
 });
 
-test("single choice fills the field, and blurring a search brings the choice back", async () => {
+test("single choice fills the field, and focusing or blurring keeps the choice visible", async () => {
   await book.show(ID);
   const { combobox, open } = field();
   await open();
@@ -61,6 +61,22 @@ test("single choice fills the field, and blurring a search brings the choice bac
   await combobox.blur();
   await book.page.waitForTimeout(100);
   expect(await combobox.inputValue()).toBe("Osaka");
+  await combobox.focus();
+  expect(await combobox.inputValue()).toBe("Osaka");
+});
+
+test("IME composing Enter does not commit an option prematurely", async () => {
+  await book.show(ID);
+  const { combobox, open } = field();
+  await open();
+  await combobox.fill("sh China");
+  await book.page.getByRole("option", { name: "Shanghai" }).waitFor();
+  await combobox.dispatchEvent("keydown", { key: "Enter", isComposing: true });
+  expect(await combobox.inputValue()).toBe("sh China");
+  await combobox.press("ArrowDown");
+  await combobox.press("Enter");
+  await combobox.press("Tab");
+  expect(await combobox.inputValue()).toBe("Shanghai");
 });
 
 test("multiple choice lists each pick as a chip that can be removed", async () => {

@@ -9,12 +9,12 @@ import { openStorybook, waitFor, type Storybook } from "./harness.js";
 
 const test = (name: string, fn: () => Promise<void>) => bunTest(name, fn, 30_000);
 
-const DEFAULT = "lists-contextmenu--default";
-const DUAL = "lists-contextmenu--dual-trigger";
-const INTERACTIVE = "lists-contextmenu--interactive-row";
-const KEYBOARD = "lists-contextmenu--keyboard";
-const DESTRUCTIVE = "lists-contextmenu--destructive-action";
-const DISABLED = "lists-contextmenu--disabled-actions";
+const DEFAULT = "lists-and-data-contextmenu--default";
+const DUAL = "lists-and-data-contextmenu--dual-trigger";
+const INTERACTIVE = "lists-and-data-contextmenu--interactive-row";
+const KEYBOARD = "lists-and-data-contextmenu--keyboard";
+const DESTRUCTIVE = "lists-and-data-contextmenu--destructive-action";
+const DISABLED = "lists-and-data-contextmenu--disabled-actions";
 
 let book: Storybook & { close(): Promise<void> };
 beforeAll(async () => {
@@ -36,7 +36,10 @@ test("right-click opens the menu; Escape closes it and restores focus to the row
   expect(await menues().count()).toBe(1);
   await book.page.keyboard.press("Escape");
   await waitFor(async () => (await menues().count()) === 0, "menu should close on Escape");
-  expect(await row.evaluate((el) => el === document.activeElement)).toBe(true);
+  await waitFor(
+    async () => row.evaluate((el) => el === document.activeElement),
+    "Escape should restore focus to the row",
+  );
 });
 
 test("the three-dot button opens the same menu anchored to it", async () => {
@@ -85,11 +88,13 @@ test("deleting the row closes the menu and moves focus to the list", async () =>
   await book.page.getByRole("menuitem", { name: "Remove" }).click();
   await waitFor(async () => (await rows().count()) === before - 1, "row removed");
   await waitFor(async () => (await menues().count()) === 0, "menu closed after delete");
-  expect(
-    await root()
-      .getByRole("list")
-      .evaluate((el) => el === document.activeElement),
-  ).toBe(true);
+  await waitFor(
+    async () =>
+      root()
+        .getByRole("list")
+        .evaluate((el) => el === document.activeElement),
+    "deleting the row should move focus to the list",
+  );
 });
 
 test("a row with no actions offers no custom menu", async () => {

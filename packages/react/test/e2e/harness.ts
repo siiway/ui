@@ -24,6 +24,7 @@ export interface Storybook {
 /** Starts a static server over storybook-static and a browser page on it. */
 export async function openStorybook(): Promise<Storybook & { close(): Promise<void> }> {
   const server = Bun.serve({
+    hostname: "127.0.0.1",
     port: 0,
     async fetch(request) {
       const file = Bun.file(join(DIST, new URL(request.url).pathname));

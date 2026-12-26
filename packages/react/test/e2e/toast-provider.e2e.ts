@@ -27,7 +27,7 @@ test("a notice shows the title the app sends", async () => {
   expect(top).toBeGreaterThanOrEqual(88);
 });
 
-test("the same notice is not stacked twice, since it shares an id", async () => {
+test("the same notice is not stacked twice, including notices with actions", async () => {
   await book.show(ID);
   const save = book.page.getByRole("button", { name: "Save" });
   await save.click();
@@ -36,6 +36,13 @@ test("the same notice is not stacked twice, since it shares an id", async () => 
   await book.page.waitForTimeout(200);
   expect(await book.page.getByRole("listitem").count()).toBe(1);
   expect(await toast().innerText()).toContain("×3");
+  const errorWithAction = book.page.getByRole("button", { name: "Error with action" });
+  await errorWithAction.click();
+  await errorWithAction.click();
+  await book.page.waitForTimeout(200);
+  const errorToast = book.page.getByRole("listitem").filter({ hasText: "Upload failed" });
+  expect(await errorToast.count()).toBe(1);
+  expect(await errorToast.innerText()).toContain("×2");
 });
 
 test("hover pauses only that notice and leaving resumes the remaining lifetime", async () => {
