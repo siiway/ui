@@ -23,6 +23,7 @@ export function createTheme({ scheme, accent }: CreateThemeOptions): Theme {
   try {
     base = scheme === "dark" ? createDarkTheme(brand) : createLightTheme(brand);
   } catch {
+    console.warn("[SiiWay UI] theme creation failed: using default palette");
     base = scheme === "dark" ? webDarkTheme : webLightTheme;
   }
   return { ...base, ...themeOverrides(scheme) };

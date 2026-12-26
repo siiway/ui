@@ -1,0 +1,3 @@
+Use one controlled Fluent `Menu` after the list. Store `{ row, origin, target }` in the list owner. For pointer events, `target` is a virtual element whose rectangle is the pointer and whose `contextElement` is the row. For a button click or keyboard invocation, use the element itself. `openOnContext` alone changes the ordinary click behaviour of `MenuTrigger`.
+
+Keep the trigger button and editable controls as siblings, outside clickable links. Only cancel a context event if actions are available. Render actions from the active record once. Fluent handles the portal, positioning, menu navigation and nested menus. Restore focus on Escape or item activation; if removal detached the original target, use the focusable list. Outside clicks keep their own focus.

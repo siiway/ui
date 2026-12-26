@@ -7,7 +7,13 @@ import {
   useIsomorphicLayoutEffect,
   type FluentProviderProps,
 } from "@fluentui/react-components";
-import { CANVAS, DEFAULT_ACCENT, pickStrings, type Scheme, type UiStrings } from "@siiway/ui-core";
+import {
+  CANVAS,
+  DEFAULT_ACCENT,
+  pickStrings,
+  type Scheme,
+  type UiStringOverrides,
+} from "@siiway/ui-core";
 import { useContext, useMemo, useSyncExternalStore, type CSSProperties } from "react";
 import { useThemeMode, type ThemeModeOptions, type ThemeModeState } from "../hooks/useThemeMode.js";
 import { createTheme } from "../theme/createTheme.js";
@@ -55,7 +61,7 @@ export interface UiProviderProps extends Omit<FluentProviderProps, "theme"> {
   /** BCP-47 tag for the library's own strings: `zh*` is Chinese, anything else English. */
   locale?: string | null;
   /** Replaces individual library strings. */
-  strings?: Partial<UiStrings>;
+  strings?: UiStringOverrides;
   /**
    * The app's router. Without one, links are `<a href>` and navigation
    * reloads the page. Pass a stable object (define it at module level).

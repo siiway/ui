@@ -213,3 +213,49 @@ html[data-scheme="dark"] #storybook-docs .sbdocs-preview-actions button {
   width: 30%;
   min-width: 220px;
 }
+
+@media (max-width: 720px) {
+  #storybook-docs div:has(> .tabbutton) {
+    display: flex;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  #storybook-docs .tabbutton {
+    flex-shrink: 0;
+  }
+  #storybook-docs .sbdocs-wrapper {
+    padding: 0 12px;
+  }
+  #storybook-docs .sbdocs-content,
+  #storybook-docs .docs-story,
+  #storybook-docs .sbdocs-preview {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+  #storybook-docs .innerZoomElementWrapper {
+    padding: 12px;
+    min-width: 0;
+  }
+  #storybook-docs .sbdocs-preview-actions > div {
+    right: 8px;
+  }
+  #storybook-docs .sbdocs-preview-actions button {
+    padding: 4px 6px;
+    font-size: 12px;
+  }
+  #storybook-docs .docblock-argstable {
+    display: block;
+    overflow-x: auto;
+    max-width: 100%;
+  }
+  #storybook-docs .docblock-argstable td:nth-child(2) {
+    min-width: 180px;
+  }
+  #storybook-docs .sbdocs-title,
+  #storybook-docs h1.fluent {
+    overflow-wrap: anywhere;
+    font-size: 26px;
+    line-height: 1.25;
+  }
+}

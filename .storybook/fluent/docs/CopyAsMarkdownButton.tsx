@@ -2,8 +2,9 @@
 // packages/react-components/react-storybook-addon/src/docs/CopyAsMarkdownButton.tsx
 // (MIT, see ../LICENSE). Changes: imports from @fluentui/react-components;
 // the page's file name may come without `.html` (Cloudflare serves
-// iframe.html at /iframe).
+// iframe.html at /iframe). Copy uses the shared clipboard fallback and safe diagnostics.
 import * as React from 'react';
+import { reportCopyFailure, writeClipboard } from '../../../packages/react/src/hooks/clipboard.js';
 import {
   Menu,
   MenuItem,
@@ -79,6 +80,7 @@ export const CopyAsMarkdownButton: React.FC<CopyAsMarkdownProps> = ({ storyId = 
 
     // Ensure we have a window context to use for clipboard and fetch
     if (!targetWindow) {
+      reportCopyFailure('window-unavailable');
       return;
     }
 
@@ -98,6 +100,7 @@ export const CopyAsMarkdownButton: React.FC<CopyAsMarkdownProps> = ({ storyId = 
       },
     );
 
+    let writing = false;
     try {
       // Use cached content if available, otherwise fetch from API
       if (!markdownContentCache.current) {
@@ -105,7 +108,8 @@ export const CopyAsMarkdownButton: React.FC<CopyAsMarkdownProps> = ({ storyId = 
       }
 
       // Copy to clipboard
-      await targetWindow?.navigator.clipboard.writeText(markdownContentCache.current);
+      writing = true;
+      await writeClipboard(markdownContentCache.current, targetDocument);
 
       // Update toast to success
       updateToast({
@@ -118,19 +122,19 @@ export const CopyAsMarkdownButton: React.FC<CopyAsMarkdownProps> = ({ storyId = 
         toastId,
         timeout: 3000,
       });
-    } catch (error) {
+    } catch {
       // Don't show error if request was aborted
       if (abortController.signal.aborted) {
         return;
       }
 
-      const errorMessage = error instanceof Error ? error.message : String(error);
+      if (!writing) reportCopyFailure('markdown-unavailable');
 
       // Update toast to error
       updateToast({
         content: (
           <Toast>
-            <ToastTitle>Failed to copy page content: {errorMessage}</ToastTitle>
+            <ToastTitle>Failed to copy page content.</ToastTitle>
           </Toast>
         ),
         intent: 'error',
@@ -141,11 +145,21 @@ export const CopyAsMarkdownButton: React.FC<CopyAsMarkdownProps> = ({ storyId = 
       // Clear the abort controller ref to allow new requests
       abortControllerRef.current = null;
     }
-  }, [dispatchToast, updateToast, toastId, markdownUrl, targetWindow]);
+  }, [dispatchToast, updateToast, toastId, markdownUrl, targetWindow, targetDocument]);
 
   /** Opens the markdown content in a new browser tab */
   const openInNewTab = React.useCallback(() => {
-    targetWindow?.open(markdownUrl, '_blank');
+    if (!targetWindow) {
+      reportCopyFailure('window-unavailable');
+      return;
+    }
+    try {
+      const opened = targetWindow.open(markdownUrl, '_blank');
+      if (opened) opened.opener = null;
+      else reportCopyFailure('markdown-open-failed');
+    } catch {
+      reportCopyFailure('markdown-open-failed');
+    }
   }, [markdownUrl, targetWindow]);
 
   if (!storyId) {

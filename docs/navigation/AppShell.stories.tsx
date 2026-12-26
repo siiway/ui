@@ -36,7 +36,11 @@ export const Default: Story = {
         onOpenChange={setOpen}
         header={
           <TopBar
-            brand={{ label: "SiiWay", to: "/", logo: "https://icons.siiway.org/siiway/icon.svg" }}
+            brand={{
+              label: "SiiWay",
+              to: "/",
+              logo: "https://icons.siiway.org/brand/siiway/icon.svg",
+            }}
             onMenu={() => setOpen(true)}
             menuPosition="start"
             // The menu button shows where the sidebar becomes a drawer.
@@ -46,7 +50,7 @@ export const Default: Story = {
         sidebar={
           <>
             <div className={styles.brand}>
-              <BrandMark iconUrl="https://icons.siiway.org/siiway/icon.svg" size={24} />
+              <BrandMark iconUrl="https://icons.siiway.org/brand/siiway/icon.svg" size={24} />
               <Text weight="semibold" className={styles.name} truncate wrap={false}>
                 SiiWay
               </Text>

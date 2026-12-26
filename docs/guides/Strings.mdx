@@ -36,47 +36,69 @@ strings={{ totalItems: (count) => `${count} rows` }}
 
 ### Every string
 
-| Key                 | English                                | 中文                           |
-| ------------------- | -------------------------------------- | ------------------------------ |
-| `cancel`            | Cancel                                 | 取消                           |
-| `clear`             | Clear                                  | 清除                           |
-| `close`             | Close                                  | 关闭                           |
-| `required`          | Required                               | 必填                           |
-| `copy`              | Copy                                   | 复制                           |
-| `copied`            | Copied!                                | 已复制！                       |
-| `copyFailed`        | Copy failed                            | 复制失败                       |
-| `saveChanges`       | Save changes                           | 保存更改                       |
-| `discardChanges`    | Discard changes                        | 放弃更改                       |
-| `showPassword`      | Show password                          | 显示密码                       |
-| `hidePassword`      | Hide password                          | 隐藏密码                       |
-| `previous`          | Previous                               | 上一页                         |
-| `next`              | Next                                   | 下一页                         |
-| `pageOf`            | 2 / 7                                  | 2 / 7                          |
-| `totalItems`        | 1 item, 3 items                        | 共 3 项                        |
-| `pageNumber`        | Page                                   | 页数                           |
-| `goToPage`          | Go to page                             | 跳转到页                       |
-| `go`                | Go                                     | 跳转                           |
-| `pickColor`         | Pick a color                           | 选择颜色                       |
-| `hexColor`          | Hex color                              | 十六进制颜色                   |
-| `optionalHexColor`  | Optional hex color                     | 可选的十六进制颜色             |
-| `invalidHexColor`   | Enter a three- or six-digit hex color. | 请输入三位或六位十六进制色值。 |
-| `colorArea`         | Color saturation and brightness        | 颜色饱和度和亮度               |
-| `saturation`        | Saturation                             | 饱和度                         |
-| `brightness`        | Brightness                             | 亮度                           |
-| `hue`               | Hue                                    | 色相                           |
-| `theme`             | Theme                                  | 主题                           |
-| `themeSystem`       | System                                 | 跟随系统                       |
-| `themeLight`        | Light                                  | 浅色                           |
-| `themeDark`         | Dark                                   | 深色                           |
-| `search`            | Search                                 | 搜索                           |
-| `commandMove`       | to move                                | 移动                           |
-| `commandOpen`       | to open                                | 打开                           |
-| `commandClose`      | to close                               | 关闭                           |
-| `onThisPage`        | On this page                           | 目录                           |
-| `loading`           | Loading                                | 加载中                         |
-| `openNavigation`    | Open navigation                        | 打开导航                       |
-| `primaryNavigation` | Primary                                | 主导航                         |
-| `navigation`        | Navigation                             | 导航                           |
-| `closeNavigation`   | Close navigation                       | 关闭导航                       |
+| Key                 | English                                                                                                                                                                                                | 中文                                       |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------ |
+| `cancel`            | Cancel                                                                                                                                                                                                 | 取消                                       |
+| `clear`             | Clear                                                                                                                                                                                                  | 清除                                       |
+| `close`             | Close                                                                                                                                                                                                  | 关闭                                       |
+| `required`          | Required                                                                                                                                                                                               | 必填                                       |
+| `copy`              | Copy                                                                                                                                                                                                   | 复制                                       |
+| `copied`            | Copied!                                                                                                                                                                                                | 已复制！                                   |
+| `copyFailed`        | Copy failed                                                                                                                                                                                            | 复制失败                                   |
+| `saveChanges`       | Save changes                                                                                                                                                                                           | 保存更改                                   |
+| `discardChanges`    | Discard changes                                                                                                                                                                                        | 放弃更改                                   |
+| `unsavedChanges`    | You have unsaved changes.                                                                                                                                                                              | 还有更改尚未保存。                         |
+| `keepEditing`       | Keep editing                                                                                                                                                                                           | 继续编辑                                   |
+| `showPassword`      | Show password                                                                                                                                                                                          | 显示密码                                   |
+| `hidePassword`      | Hide password                                                                                                                                                                                          | 隐藏密码                                   |
+| `previous`          | Previous                                                                                                                                                                                               | 上一页                                     |
+| `firstPage`         | First page                                                                                                                                                                                             | 首页                                       |
+| `lastPage`          | Last page                                                                                                                                                                                              | 末页                                       |
+| `perPage`           | Per page                                                                                                                                                                                               | 每页条数                                   |
+| `pageRange`         | Showing 1–25 of 87 (Page 1 of 4)                                                                                                                                                                       | 显示 1–25 条，共 87 条（第 1 页，共 4 页） |
+| `next`              | Next                                                                                                                                                                                                   | 下一页                                     |
+| `pageOf`            | 2 / 7                                                                                                                                                                                                  | 2 / 7                                      |
+| `totalItems`        | 1 item, 3 items                                                                                                                                                                                        | 共 3 项                                    |
+| `pageNumber`        | Page                                                                                                                                                                                                   | 页数                                       |
+| `goToPage`          | Go to page                                                                                                                                                                                             | 跳转到页                                   |
+| `go`                | Go                                                                                                                                                                                                     | 跳转                                       |
+| `pickColor`         | Pick a color                                                                                                                                                                                           | 选择颜色                                   |
+| `hexColor`          | Hex color                                                                                                                                                                                              | 十六进制颜色                               |
+| `optionalHexColor`  | Optional hex color                                                                                                                                                                                     | 可选的十六进制颜色                         |
+| `invalidHexColor`   | Enter a three- or six-digit hex color.                                                                                                                                                                 | 请输入三位或六位十六进制色值。             |
+| `colorArea`         | Color saturation and brightness                                                                                                                                                                        | 颜色饱和度和亮度                           |
+| `saturation`        | Saturation                                                                                                                                                                                             | 饱和度                                     |
+| `brightness`        | Brightness                                                                                                                                                                                             | 亮度                                       |
+| `hue`               | Hue                                                                                                                                                                                                    | 色相                                       |
+| `theme`             | Theme                                                                                                                                                                                                  | 主题                                       |
+| `themeSystem`       | System                                                                                                                                                                                                 | 跟随系统                                   |
+| `themeLight`        | Light                                                                                                                                                                                                  | 浅色                                       |
+| `themeDark`         | Dark                                                                                                                                                                                                   | 深色                                       |
+| `search`            | Search                                                                                                                                                                                                 | 搜索                                       |
+| `commandMove`       | to move                                                                                                                                                                                                | 移动                                       |
+| `commandOpen`       | to open                                                                                                                                                                                                | 打开                                       |
+| `commandClose`      | to close                                                                                                                                                                                               | 关闭                                       |
+| `onThisPage`        | On this page                                                                                                                                                                                           | 目录                                       |
+| `loading`           | Loading                                                                                                                                                                                                | 加载中                                     |
+| `openNavigation`    | Open navigation                                                                                                                                                                                        | 打开导航                                   |
+| `primaryNavigation` | Primary                                                                                                                                                                                                | 主导航                                     |
+| `navigation`        | Navigation                                                                                                                                                                                             | 导航                                       |
+| `closeNavigation`   | Close navigation                                                                                                                                                                                       | 关闭导航                                   |
+| `columns.options`   | Display options                                                                                                                                                                                        | 显示选项                                   |
+| `columns.reset`     | Reset columns                                                                                                                                                                                          | 重置列                                     |
+| `columns.resize`    | Resize column                                                                                                                                                                                          | 调整列宽                                   |
+| `filter.add`        | Add filter                                                                                                                                                                                             | 添加筛选器                                 |
+| `filter.clearAll`   | Clear all                                                                                                                                                                                              | 清除全部                                   |
+| `filter.field`      | Field                                                                                                                                                                                                  | 字段                                       |
+| `filter.operator`   | Operator                                                                                                                                                                                               | 运算符                                     |
+| `filter.value`      | Value                                                                                                                                                                                                  | 值                                         |
+| `filter.yes`        | Yes                                                                                                                                                                                                    | 是                                         |
+| `filter.no`         | No                                                                                                                                                                                                     | 否                                         |
+| `filter.emptyList`  | No options                                                                                                                                                                                             | 暂无选项                                   |
+| `filter.noMatch`    | No matches                                                                                                                                                                                             | 无匹配项                                   |
+| `filter.apply`      | Apply                                                                                                                                                                                                  | 完成                                       |
+| `filter.start`      | Start                                                                                                                                                                                                  | 开始时间                                   |
+| `filter.end`        | End                                                                                                                                                                                                    | 结束时间                                   |
+| `filter.ops.*`      | Filter operator labels (`eq`, `ne`, `contains`, `notContains`, `prefix`, `wildcard`, `in`, `notIn`, `any`, `all`, `none`, `lt`, `lte`, `gt`, `gte`, `before`, `after`, `between`, `empty`, `notEmpty`) | 筛选运算符标签                             |
 
 In your own components, `useUiStrings()` returns the current set.

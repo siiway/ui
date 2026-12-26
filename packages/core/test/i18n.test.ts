@@ -22,10 +22,21 @@ describe("pickStrings", () => {
   });
 
   test("applies overrides", () => {
-    const strings = pickStrings("en", { copy: "Copy ID" });
+    const strings = pickStrings("en", {
+      copy: "Copy ID",
+      columns: { options: "Columns" },
+      filter: { add: "New filter", ops: { eq: "is" } },
+    });
     expect(strings.copy).toBe("Copy ID");
     expect(strings.close).toBe("Close");
+    expect(strings.columns.options).toBe("Columns");
+    expect(strings.columns.reset).toBe("Reset columns");
+    expect(strings.filter.add).toBe("New filter");
+    expect(strings.filter.clearAll).toBe("Clear all");
+    expect(strings.filter.ops.eq).toBe("is");
+    expect(strings.filter.ops.ne).toBe("does not equal");
     expect(UI_STRINGS.en.copy).toBe("Copy");
+    expect(UI_STRINGS.en.filter.ops.eq).toBe("equals");
   });
 
   test("pluralizes and fills in values", () => {
@@ -37,17 +48,19 @@ describe("pickStrings", () => {
 });
 
 test("no locale has an empty string", () => {
+  function check(key: string, value: unknown) {
+    if (value && typeof value === "object") {
+      const entries = Object.entries(value);
+      expect(entries.length, key).toBeGreaterThan(0);
+      for (const [child, text] of entries) check(`${key}.${child}`, text);
+      return;
+    }
+    const text = typeof value === "function" ? value(1, 1, 1, 1, 1) : value;
+    expect(typeof text === "string" && text.trim() !== "", key).toBe(true);
+  }
   for (const strings of Object.values(UI_STRINGS)) {
     for (const [key, value] of Object.entries(strings) as [keyof UiStrings, unknown][]) {
-      if (key === "durationUnits") {
-        for (const words of Object.values(strings.durationUnits)) {
-          expect(words.length > 0 && words.every((word) => word.trim() !== ""), key).toBe(true);
-        }
-        continue;
-      }
-      const text =
-        typeof value === "function" ? (value as (...a: number[]) => string)(1, 1) : value;
-      expect(typeof text === "string" && text.trim() !== "", key).toBe(true);
+      check(key, value);
     }
   }
 });

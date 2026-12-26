@@ -6,7 +6,7 @@ import descriptionMd from "./BrandMarkDescription.md?raw";
 type Story = StoryObj<typeof BrandMark>;
 
 export const Default: Story = {
-  args: { name: "SiiWay", iconUrl: "https://icons.siiway.org/siiway/icon.svg" },
+  args: { name: "SiiWay", iconUrl: "https://icons.siiway.org/brand/siiway/icon.svg" },
   render: function Default(args) {
     return <BrandMark {...args} />;
   },
@@ -15,7 +15,7 @@ export const Default: Story = {
 export const Sizes = () => {
   return (
     <Demo layout="row">
-      <BrandMark name="SiiWay" iconUrl="https://icons.siiway.org/siiway/icon.svg" />
+      <BrandMark name="SiiWay" iconUrl="https://icons.siiway.org/brand/siiway/icon.svg" />
       <BrandMark name="Prism" iconUrl="https://icons.siiway.org/prism/icon.svg" size={40} />
       <BrandMark name="Vellum" iconUrl="https://icons.siiway.org/vellum/icon.svg" size={56} />
     </Demo>
