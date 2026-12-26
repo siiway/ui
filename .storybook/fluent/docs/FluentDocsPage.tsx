@@ -283,14 +283,6 @@ const RenderArgsTable = ({
     <>
       <div className={styles.additionalInfoWrapper}>
         {takesArgs(story) ? <Controls of={story.moduleExport} /> : <ArgTypes of={component} />}
-        {Object.entries(story.subcomponents ?? {}).map(([name, subcomponent]) => (
-          <React.Fragment key={name}>
-            <HeaderMdx as="h3" id={nameToHash(name)}>
-              {name}
-            </HeaderMdx>
-            <ArgTypes of={subcomponent} />
-          </React.Fragment>
-        ))}
         {hasArgAsProp && (
           <AdditionalApiDocs>
             <p>
