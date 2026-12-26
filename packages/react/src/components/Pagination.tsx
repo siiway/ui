@@ -47,10 +47,15 @@ export interface PaginationProps {
   onPageSizeChange?: (size: number) => void;
   /** Page sizes offered alongside the current size. */
   pageSizes?: number[];
+  /** Shows the total or current item range summary. Defaults to `true`. */
   showSummary?: boolean;
+  /** Shows the per-page selector when `onPageSizeChange` is provided. Defaults to `true`. */
   showPageSize?: boolean;
+  /** Shows the first- and last-page buttons. Defaults to `Boolean(onPageSizeChange)`. */
   showFirstLast?: boolean;
+  /** Shows the jump-to-page input and button. Defaults to `true`. */
   showJump?: boolean;
+  /** Hides the bar when all items fit on the first page. Defaults to `true`. */
   hideOnSinglePage?: boolean;
   /** Called with the page to show. */
   onChange: (page: number) => void;
@@ -87,8 +92,9 @@ export function Pagination({
   usePageClamp(requested, onPageSizeChange && !disabled ? total : undefined, size, onChange);
 
   const goToPage = () => {
-    const n = Number(jump);
-    if (!disabled && jump && Number.isInteger(n)) {
+    const trimmed = jump.trim();
+    const n = Number(trimmed);
+    if (!disabled && trimmed !== "" && Number.isInteger(n)) {
       onChange(Math.min(pageCount, Math.max(1, n)));
       setJump("");
     }

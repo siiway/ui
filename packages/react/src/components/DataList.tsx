@@ -40,11 +40,11 @@ const useStyles = makeStyles({
     borderRadius: tokens.borderRadiusXLarge,
     border: `1px solid ${tokens.colorNeutralStroke1}`,
     background: tokens.colorNeutralBackground1,
-    overflow: "hidden",
     // A portrait phone gets no useful columns from a squeezed grid: let the
     // list keep a readable width and scroll sideways instead of flattening
     // cells to a couple of characters.
     overflowX: "auto",
+    overflowY: "hidden",
     // Room for the focus ring beside the last column.
     paddingInline: "1px",
   },
@@ -102,6 +102,7 @@ const useStyles = makeStyles({
 const ColumnsContext = createContext<DataListColumn[]>([]);
 
 const GAP = 16;
+const NARROW_GAP = 12;
 const CELL_MIN = 96;
 const NAME_MIN = 144;
 const CHEVRON = 14;
@@ -127,7 +128,9 @@ function tracks(columns: DataListColumn[], chevron: boolean, narrow: boolean) {
   );
   const tracks = shown.map((c) => c.width);
   if (chevron) tracks.push(`${CHEVRON}px`);
-  const minWidth = Math.max(LIST_MIN, cells + GAP * (shown.length + 1) + ROW_PADDING + CHEVRON);
+  const gap = narrow ? NARROW_GAP : GAP;
+  const gaps = Math.max(0, tracks.length - 1);
+  const minWidth = Math.max(LIST_MIN, cells + gap * gaps + ROW_PADDING + (chevron ? CHEVRON : 0));
   return { columns: tracks.join(" "), minWidth: `${minWidth}px` };
 }
 

@@ -8,6 +8,8 @@ export {
   nextSort,
   visibleColumns,
   isRowAction,
+  type ColumnOptionsProps,
+  type ColumnResizeHandleProps,
   type ListColumn as LayoutColumn,
   type ListSort,
   type ColumnLayout,
@@ -186,6 +188,7 @@ export {
   schemeFromRequest,
   type Scheme,
   type ThemeMode,
+  type UiStringOverrides,
   type UiStrings,
   type DurationUnit,
 } from "@siiway/ui-core";
