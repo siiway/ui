@@ -208,7 +208,8 @@ export interface ToastProviderProps {
   deduplicate?: boolean;
   /** Default lifetime in milliseconds before auto-dismissing. */
   defaultTimeout?: number;
-  /** Distance from the top of the viewport in pixels. Defaults to `88`. */
+  /** Distance from the top of the viewport in pixels. Unset keeps the default
+   *  `88` plus the safe area; `0` puts the stack at the very top. */
   topOffset?: number;
 }
 

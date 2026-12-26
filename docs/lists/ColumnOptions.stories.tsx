@@ -157,6 +157,7 @@ export const Default: StoryObj<ExampleProps> = {
     const t = useText();
     const [layout, setLayout] = useState<ColumnLayout>({});
     const [sort, setSort] = useState<ListSort>();
+    const [hovered, setHovered] = useState<string | null>(null);
     const [query, setQuery] = useState("");
     const [page, setPage] = useState(1);
     const [size, setSize] = useState(25);
@@ -230,6 +231,10 @@ export const Default: StoryObj<ExampleProps> = {
                             : "none"
                       }
                       style={{ ...HEAD, textAlign: end ? "end" : "start" }}
+                      onMouseEnter={() => setHovered(column.id)}
+                      onMouseLeave={() => setHovered(null)}
+                      onFocusCapture={() => setHovered(column.id)}
+                      onBlurCapture={() => setHovered(null)}
                     >
                       <button
                         type="button"
@@ -254,8 +259,10 @@ export const Default: StoryObj<ExampleProps> = {
                           {column.label}
                         </span>
                         <Arrow
+                          className="column-sort"
                           fontSize={12}
-                          style={{ flexShrink: 0, opacity: direction ? 1 : 0.35 }}
+                          data-visible={direction || hovered === column.id ? "true" : "false"}
+                          style={{ flexShrink: 0 }}
                         />
                       </button>
                       <ColumnResizeHandle

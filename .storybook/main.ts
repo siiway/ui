@@ -27,6 +27,11 @@ const config: StorybookConfig = {
   core: { disableTelemetry: true },
   // As Fluent's: the sidebar lists docs pages, not stories.
   docs: { docsMode: true },
+  // Builder docgen, not the docgen server: a page's subcomponents (the meta's
+  // `subcomponents`) are only addressed through their own component, which
+  // the server cannot look up from another story file; builder docgen reads
+  // the props' types and their doc comments in packages/react/src instead.
+  features: { docgenServer: false },
   // Each component page's props table, from the props' types and their doc
   // comments in packages/react/src.
   typescript: {
