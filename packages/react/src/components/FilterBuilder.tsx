@@ -44,8 +44,11 @@ export interface FilterField {
   options?: SearchChoice[];
   /** Initial operator, if supported. */
   defaultOperator?: FilterOperator;
+  /** Exact list of operators offered for this field, overriding type defaults. */
   operators?: FilterOperator[];
+  /** Operators excluded from this field. */
   disabledOperators?: FilterOperator[];
+  /** Whether `empty` and `notEmpty` are offered for this field, overriding the builder default. */
   allowEmpty?: boolean;
 }
 export interface FilterBuilderProps {
@@ -55,7 +58,9 @@ export interface FilterBuilderProps {
   value: FilterCondition[];
   /** Receives complete conditions only. */
   onChange: (next: FilterCondition[]) => void;
+  /** Operators excluded across all fields. */
   disabledOperators?: FilterOperator[];
+  /** Offers or hides `empty` and `notEmpty` for fields without a per-field override. */
   allowEmpty?: boolean;
 }
 const operators: Record<FilterField["type"], FilterOperator[]> = {
@@ -165,7 +170,7 @@ export function FilterBuilder({
   const t = useUiStrings();
   const styles = useStyles();
   const [edit, setEdit] = useState<{ index: number; draft: FilterCondition } | null>(null);
-  const [step, setStep] = useState<"field" | "operator" | "value">("field");
+  const [step, setStep] = useState<"idle" | "field" | "operator" | "value">("field");
   const draftRef = useRef<FilterCondition | null>(null);
   const draft = edit?.draft;
   const latestDraft = () => draftRef.current ?? draft;
@@ -202,14 +207,11 @@ export function FilterBuilder({
   }
   function selectField(id: string) {
     const f = fields.find((item) => item.id === id);
-    if (f) setStep(f.type === "boolean" && available(f).length === 1 ? "value" : "operator");
+    const ops = f ? available(f) : [];
+    if (f) setStep(f.type === "boolean" && ops.length === 1 ? "value" : "operator");
     const op =
-      f?.defaultOperator && available(f).includes(f.defaultOperator)
-        ? f.defaultOperator
-        : f
-          ? (available(f)[0] ?? "eq")
-          : "eq";
-    change({ field: id, operator: op, values: [] }, unary(op));
+      f?.defaultOperator && ops.includes(f.defaultOperator) ? f.defaultOperator : (ops[0] ?? "eq");
+    change({ field: id, operator: op, values: [] }, unary(op) && ops.length === 1);
   }
   return (
     <div className={styles.row}>
@@ -233,7 +235,7 @@ export function FilterBuilder({
               aria-label={description}
               type="button"
               onClick={() => {
-                setStep("field");
+                setStep("idle");
                 draftRef.current = condition;
                 setEdit({ index: i, draft: condition });
               }}
@@ -300,9 +302,11 @@ export function FilterBuilder({
                           operator: op,
                           values: unary(op)
                             ? []
-                            : multi(op)
-                              ? current.values
-                              : current.values.slice(0, 1),
+                            : op === "between"
+                              ? current.values.slice(0, 2)
+                              : multi(op)
+                                ? current.values
+                                : current.values.slice(0, 1),
                         },
                         unary(op),
                       );
@@ -333,7 +337,7 @@ export function FilterBuilder({
                         minWidth: 0,
                       }}
                       key={`${field.id}:${draft.operator}:${i}:${step}`}
-                      autoFocus={step === "value" && i === 0}
+                      autoFocus={(step === "value" || step === "idle") && i === 0}
                       aria-label={
                         draft.operator === "between"
                           ? i
