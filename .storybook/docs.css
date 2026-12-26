@@ -262,16 +262,21 @@ html[data-scheme="dark"] #storybook-docs .sbdocs-preview-actions button {
 
 /* The column table's sort arrow (stories/lists/ColumnOptions): shown on the
  * hovered or focused header, and whenever that column is the one sorted. The
- * class is story-only, so it stays under the story root. */
-#storybook-root .column-sort {
+ * class is story-only, so it stays under the story root. A lone story mounts in
+ * #storybook-root; a docs page mounts its examples in #storybook-docs, so the
+ * rule covers both. */
+#storybook-root .column-sort,
+#storybook-docs .column-sort {
   opacity: 0;
   transition: opacity 120ms ease;
 }
-#storybook-root .column-sort[data-visible="true"] {
+#storybook-root .column-sort[data-visible="true"],
+#storybook-docs .column-sort[data-visible="true"] {
   opacity: 1;
 }
 @media (prefers-reduced-motion: reduce) {
-  #storybook-root .column-sort {
+  #storybook-root .column-sort,
+  #storybook-docs .column-sort {
     transition: none;
   }
 }
