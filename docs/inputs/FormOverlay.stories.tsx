@@ -57,6 +57,7 @@ export default {
     actions: { control: false },
     open: { control: false },
     dirty: { control: false },
+    mode: { control: "inline-radio", options: ["popup", "drawer"] },
   },
   parameters: { docs: { description: { component: descriptionMd } } },
 } satisfies Meta<typeof FormOverlay>;

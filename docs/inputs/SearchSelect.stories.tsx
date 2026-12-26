@@ -36,6 +36,9 @@ const meta = {
     onChange: { control: false },
     renderOption: { control: false },
     onQuery: { control: false },
+    multiple: { control: "boolean", type: "boolean" },
+    loading: { control: "boolean", type: "boolean" },
+    error: { control: "text", type: "string" },
   },
   parameters: { docs: { description: { component: descriptionMd } } },
 } satisfies Meta<typeof SearchSelect>;

@@ -341,7 +341,7 @@ function compare(left: Team[keyof Team], right: Team[keyof Team]): number {
   return String(left).localeCompare(String(right));
 }
 export default {
-  title: "Lists/ColumnOptions",
+  title: "Lists and data/ColumnOptions",
   component: ColumnOptions,
   subcomponents: { ColumnResizeHandle, Pagination },
   argTypes: { value: { control: false }, onChange: { control: false } },

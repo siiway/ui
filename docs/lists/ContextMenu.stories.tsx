@@ -298,6 +298,6 @@ RTL.parameters = {
   docs: { description: { story: "Logical start alignment and submenu navigation follow RTL." } },
 };
 export default {
-  title: "Lists/ContextMenu",
+  title: "Lists and data/ContextMenu",
   parameters: { docs: { hideArgsTable: true, description: { component: description } } },
 } satisfies Meta;

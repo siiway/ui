@@ -34,9 +34,13 @@ export const Default: StoryObj<typeof FilterBuilder> = {
   },
 };
 export default {
-  title: "Lists/FilterBuilder",
+  title: "Lists and data/FilterBuilder",
   component: FilterBuilder,
-  argTypes: { value: { control: false }, onChange: { control: false } },
+  argTypes: {
+    value: { control: false },
+    onChange: { control: false },
+    allowEmpty: { control: "boolean", type: "boolean" },
+  },
   parameters: { docs: { description: { component: descriptionMd } } },
 } satisfies Meta<typeof FilterBuilder>;
 
