@@ -58,11 +58,12 @@ function Example() {
         onClick={() =>
           notify({
             title: t("Review required", "需要检查"),
-            body:
-              t("The following file could not be imported:", "以下文件无法导入：") +
-              "\n" +
-              "2026-12-13_".repeat(10) +
-              ".csv",
+            body: Array.from({ length: 30 }, (_, i) =>
+              t(
+                `The following file could not be imported: 2026-12-13_report-${i + 1}.csv`,
+                `以下文件无法导入：2026-12-13_report-${i + 1}.csv`,
+              ),
+            ).join("\n"),
             timeout: Infinity,
             intent: "warning",
           })

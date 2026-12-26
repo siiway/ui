@@ -3,7 +3,7 @@
 // (MIT, see ../LICENSE). Changes: imports from @fluentui/react-components;
 // menus for the language and the direction next to the theme picker, where
 // Fluent has a switch for the direction; the menus wrap on a narrow page;
-// props tables for subcomponents too; the divider's colour follows the scheme; the slots note links to
+// the divider's colour follows the scheme; the slots note links to
 // Fluent's own page on slots; no "Stories" heading over the examples, which
 // the contents list names; the props table is Controls for the first example
 // when it takes args, so the table changes it.
@@ -283,14 +283,6 @@ const RenderArgsTable = ({
     <>
       <div className={styles.additionalInfoWrapper}>
         {takesArgs(story) ? <Controls of={story.moduleExport} /> : <ArgTypes of={component} />}
-        {Object.entries(story.subcomponents ?? {}).map(([name, subcomponent]) => (
-          <React.Fragment key={name}>
-            <HeaderMdx as="h3" id={nameToHash(name)}>
-              {name}
-            </HeaderMdx>
-            <ArgTypes of={subcomponent} />
-          </React.Fragment>
-        ))}
         {hasArgAsProp && (
           <AdditionalApiDocs>
             <p>
