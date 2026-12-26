@@ -55,7 +55,9 @@ export interface FormOverlayProps {
   mode?: "popup" | "drawer";
   /** Compare the draft with the saved values before setting this. */
   dirty?: boolean;
+  /** Maximum surface width in pixels. Defaults to `640`. */
   width?: number;
+  /** Shows the header close button. Defaults to `!actions`. */
   showClose?: boolean;
 }
 export function FormOverlay({
@@ -78,25 +80,42 @@ export function FormOverlay({
   const warning = !!dirty && warn > 0;
   if (warn && (!open || !dirty)) setWarn(0);
   const opener = useRef<HTMLElement | null>(null);
+  const wasOpen = useRef(false);
   useEffect(() => {
-    if (open) return;
+    if (open) {
+      wasOpen.current = true;
+      return;
+    }
     const remember = () => {
-      if (document.activeElement instanceof HTMLElement && document.activeElement !== document.body)
-        opener.current = document.activeElement;
-    };
-    const target = opener.current;
-    const frame = requestAnimationFrame(() => {
+      const active = document.activeElement;
       if (
-        target?.isConnected &&
-        (document.activeElement === document.body ||
-          document.activeElement?.closest('[role="dialog"]'))
+        active instanceof HTMLElement &&
+        active !== document.body &&
+        !surface.current?.contains(active)
       )
-        target.focus();
+        opener.current = active;
+    };
+    let frame = 0;
+    if (wasOpen.current) {
+      wasOpen.current = false;
+      const target = opener.current;
+      frame = requestAnimationFrame(() => {
+        const active = document.activeElement;
+        if (
+          target?.isConnected &&
+          (active === document.body ||
+            active === null ||
+            (surface.current?.contains(active) ?? false))
+        )
+          target.focus();
+        remember();
+      });
+    } else {
       remember();
-    });
+    }
     document.addEventListener("focusin", remember);
     return () => {
-      cancelAnimationFrame(frame);
+      if (frame) cancelAnimationFrame(frame);
       document.removeEventListener("focusin", remember);
     };
   }, [open]);
@@ -160,7 +179,14 @@ export function FormOverlay({
           appearance="subtle"
           onClick={() => {
             setWarn(0);
-            lastField.current?.focus();
+            if (lastField.current?.isConnected) {
+              lastField.current.focus();
+            } else {
+              const fallback = surface.current?.querySelector<HTMLElement>(
+                'input,select,textarea,button:not([disabled]),[tabindex]:not([tabindex="-1"])',
+              );
+              (fallback ?? surface.current)?.focus();
+            }
           }}
         >
           {strings.keepEditing}
@@ -182,6 +208,7 @@ export function FormOverlay({
     className: styles.surface,
     backdrop: { className: styles.backdrop },
     ref: surface,
+    tabIndex: -1,
     "aria-label": title,
   };
   if (mode === "drawer")

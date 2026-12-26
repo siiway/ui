@@ -90,7 +90,10 @@ const useStyles = makeStyles({
     minWidth: 0,
     overflowWrap: "anywhere",
     alignSelf: "center",
-    "& > .toast-action button": {
+  },
+  action: {
+    marginTop: tokens.spacingVerticalXS,
+    "& button": {
       border: `1px solid ${tokens.colorNeutralStroke1}`,
     },
   },
@@ -141,7 +144,7 @@ function Notice({ item, dismiss }: { item: Item; dismiss: (id: number) => void }
     const fraction = timeout > 0 ? remaining / timeout : 0;
     if (fill) fill.style.transform = `scaleX(${fraction})`;
     if (paused) return;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false;
     const animation = fill?.animate?.(
       [{ transform: `scaleX(${fraction})` }, { transform: "scaleX(0)" }],
       {
@@ -177,7 +180,7 @@ function Notice({ item, dismiss }: { item: Item; dismiss: (id: number) => void }
           </div>
           {body && <div className={`${styles.body} ${styles.scroll}`}>{body}</div>}
         </div>
-        {action != null && <div className="toast-action">{action}</div>}
+        {action != null && <div className={styles.action}>{action}</div>}
       </div>
       <Button
         type="button"
@@ -199,9 +202,13 @@ function Notice({ item, dismiss }: { item: Item; dismiss: (id: number) => void }
 export interface ToastProviderProps {
   /** Application subtree that can send notices. */
   children: ReactNode;
+  /** Maximum number of notices visible at once. Defaults to `5`. */
   maxVisible?: number;
+  /** Collapses repeated identical notices into a single item with a counter. Defaults to `true`. */
   deduplicate?: boolean;
+  /** Default lifetime in milliseconds before auto-dismissing. */
   defaultTimeout?: number;
+  /** Distance from the top of the viewport in pixels. Defaults to `88`. */
   topOffset?: number;
 }
 
@@ -236,7 +243,7 @@ export function ToastProvider({
                 row.title === data.title &&
                 row.body === data.body &&
                 row.intent === kind &&
-                row.action === data.action,
+                Boolean(row.action) === Boolean(data.action),
             )
           : undefined;
         return [

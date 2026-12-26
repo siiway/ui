@@ -28,6 +28,7 @@ const listeners = new Set<() => void>();
 // wins over what's stored, other tabs' choices included, until a write gets
 // through.
 const memory = new Map<string, string>();
+let warnedStorageRead = false;
 
 function subscribeMode(onChange: () => void) {
   listeners.add(onChange);
@@ -54,7 +55,10 @@ function readStored(key: string): string | null {
   try {
     return window.localStorage.getItem(key);
   } catch {
-    console.warn("[SiiWay UI] theme read failed: storage unavailable");
+    if (!warnedStorageRead) {
+      warnedStorageRead = true;
+      console.warn("[SiiWay UI] theme read failed: storage unavailable");
+    }
     return null;
   }
 }
