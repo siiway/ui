@@ -4,8 +4,6 @@ export const en: UiStrings = {
   columns: {
     options: "Display options",
     reset: "Reset columns",
-    earlier: "Move earlier",
-    later: "Move later",
     resize: "Resize column",
   },
   filter: {

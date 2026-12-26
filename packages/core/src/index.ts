@@ -34,7 +34,14 @@ export {
 } from "./theme/brand.js";
 export { themeOverrides, type ThemeOverrides } from "./theme/overrides.js";
 
-export { UI_STRINGS, uiLocale, pickStrings, type UiLocale, type UiStrings } from "./i18n/index.js";
+export {
+  UI_STRINGS,
+  uiLocale,
+  pickStrings,
+  type UiLocale,
+  type UiStringOverrides,
+  type UiStrings,
+} from "./i18n/index.js";
 
 export {
   parseDuration,

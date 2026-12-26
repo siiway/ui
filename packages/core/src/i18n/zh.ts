@@ -4,8 +4,6 @@ export const zh: UiStrings = {
   columns: {
     options: "显示选项",
     reset: "重置列",
-    earlier: "前移",
-    later: "后移",
     resize: "调整列宽",
   },
   filter: {

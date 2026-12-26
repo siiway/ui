@@ -44,7 +44,7 @@ export interface UiStrings {
       string
     >;
   };
-  columns: { options: string; reset: string; earlier: string; later: string; resize: string };
+  columns: { options: string; reset: string; resize: string };
   cancel: string;
   clear: string;
   close: string;
