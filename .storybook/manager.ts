@@ -19,13 +19,30 @@ addons.setConfig({
   ui: { enableShortcuts: false },
 });
 
-// The tab's title: Storybook fixes its own name there ("Inputs / Select - Docs
-// ⋅ Storybook", or "Storybook" alone) and sets it again on each page, so this
-// renames it each time it changes. Every page is docs, so " - Docs" goes too.
+// The tab's title: Storybook fixes its own name there ("Inputs / Select -
+// Select ⋅ Storybook", "Inputs / Select - Docs ⋅ Storybook", "storybook -
+// Storybook", or "Storybook" alone) and sets it again on each page, so this
+// renames it each time it changes. Every page is docs, so a repeated leaf or
+// "Docs" suffix goes too, and Introduction uses the site name so it matches
+// the built index.html's <title>.
 function retitle() {
   const title = document.title;
-  const page = /^(.+?)(?: - Docs)? ⋅ Storybook$/.exec(title)?.[1];
-  const next = page ? `${page} ⋅ SiiWay UI` : title === "Storybook" ? "SiiWay UI" : title;
+  if (title === "Storybook" || title === "storybook - Storybook") {
+    document.title = "SiiWay UI";
+    return;
+  }
+  const match = /^(.+?) ⋅ Storybook$/.exec(title);
+  if (!match) return;
+  let page = match[1]!;
+  const sep = page.lastIndexOf(" - ");
+  if (sep !== -1) {
+    const head = page.slice(0, sep);
+    const tail = page.slice(sep + 3);
+    const slash = head.lastIndexOf(" / ");
+    const leaf = slash === -1 ? head : head.slice(slash + 3);
+    if (tail === "Docs" || tail === leaf) page = head;
+  }
+  const next = page === "Introduction" ? "SiiWay UI" : `${page} ⋅ SiiWay UI`;
   if (next !== title) document.title = next;
 }
 retitle();
